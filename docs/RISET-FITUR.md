@@ -4,40 +4,7 @@ Dibuat 27 Des 2026 dari hasil uji Andra di Windows 10 LTSC dan riset web (Seelen
 
 Aturan baca: kode `src/win/*` tidak bisa dibuild di sandbox Linux, jadi apa pun di sini yang menyangkut Win32 harus dibuktikan lewat build Andra.
 
-## 1. Bug Alt+Tab di 0.1.3
-
-Gejala (Andra): menekan Alt+Tab langsung memilih satu jendela. Alt tidak bisa ditahan sambil menekan Tab berulang.
-
-Yang diketahui dari kode:
-- Mashell tidak memasang hook keyboard dan tidak memanggil `keybd_event`/`SendInput`. Satu-satunya pemakaian tombol adalah `RegisterHotKey` untuk Ctrl+Alt+Q dan Alt+Space (`src/win/hotkey.rs`), bukan Alt+Tab.
-- Sebelumnya (26 Des 2026) Mashell pernah muncul di daftar Alt+Tab. Itu sudah diperbaiki lewat `set_tool_window` (buang `WS_EX_APPWINDOW`, beri `WS_EX_TOOLWINDOW`). Lihat `LOG.md`.
-- Yang baru di 0.1.3 untuk dock: `TouchArea` (hover dan klik), `SetForegroundWindow` lewat `windows_watch::activate`, timer 10 detik yang memanggil `SHQueryRecycleBinW`, dan pembaruan versi lewat mekanisme D35.
-- Pembaruan jendela dock (`set_size`, `set_position`) terjadi setiap peristiwa jendela, termasuk saat fokus pindah. Itu sudah ada sejak 0.1.2 dan hanya jalan bila susunan slot berubah.
-
-Latar dari sumber (analogi, bukan bukti untuk kasus ini):
-- Sistem mengizinkan `SetForegroundWindow` bila pengguna menekan Alt atau melakukan aksi yang membuat sistem sendiri mengganti jendela latar depan (CodeProject, "How to bring window to top with SetForegroundWindow"). Cara lama memaksanya adalah menyuntik tombol Alt dengan `keybd_event`. Cara itu terkenal bisa membuat status Alt "tersangkut".
-- Banyak laporan aplikasi lain (Wine, SDL, Blender, openMSX) tentang status tombol Alt yang tidak sinkron setelah berpindah jendela dengan Alt+Tab. Artinya gejala "Alt terasa tersangkut" punya banyak sebab di luar kode pengganti shell.
-
-**[analisis agent]** Penyebab belum diketahui. Jangan menambal tanpa bukti. Urutan yang masuk akal: tentukan dulu apakah Mashell penyebabnya, lalu cari potongan mana.
-
-### Matriks uji untuk Andra (setiap baris: Alt+Tab menahan Alt, tekan Tab 3 kali)
-
-| # | Kondisi | Bila bug HILANG berarti |
-|---|---|---|
-| T1 | Keluar dari Mashell (Ctrl+Alt+Q), lalu Alt+Tab | Mashell memang penyebab. Bila bug TETAP, bukan Mashell (Windows, driver keyboard, perangkat lunak lain). |
-| T2 | Jalankan exe rilis 0.1.2 (dari halaman rilis GitHub) saja | Bug muncul sejak 0.1.3, penyebabnya di potongan 4. Bila bug ada juga di 0.1.2, bukan dari potongan 4 (cek potongan 3 atau pembaruan). |
-| T3 | 0.1.3 berjalan, mouse jauh dari dock saat Alt+Tab, dan dock belum pernah diklik/disorot sejak start | Penyebab terkait hover atau klik pada dock (`TouchArea`, `SetForegroundWindow`). |
-| T4 | 0.1.3 berjalan, ulangi T3 tepat setelah timer 10 detik berbunyi vs sesaat setelah start | Penyebab terkait polling Recycle Bin (`SHQueryRecycleBinW`). |
-| T5 | Tekan Alt sebentar, Win sebentar, Shift/Ctrl, lalu coba keyboard layar (`osk`) untuk melihat modifier yang menyala | Ada modifier yang tersangkut. |
-| T6 | `check_updates = false` di atas `config.toml`, mulai ulang Mashell | Penyebab terkait unduhan atau `curl.exe` (kecil kemungkinannya). |
-
-Catat hasil T1, T2, T3 dulu. Tiga itu sudah menyempitkan banyak.
-
-### Rencana diagnosis di kode (sesi berikutnya, `fix/alt-tab`)
-
-Tambahkan mode `mashell --debug-alt-tab <detik>` yang mencatat ke `mashell.log`: setiap peristiwa jendela latar depan (HWND, kelas, judul, exe), apakah jendela milik Mashell pernah jadi latar depan, status `GetAsyncKeyState(VK_MENU/VK_TAB)` tiap peristiwa, dan setiap kali dock memanggil `set_size`/`set_position`/`activate`. Bandingkan log saat Alt+Tab normal (T1) dan saat bug. Perbaiki hanya setelah log menunjuk sebabnya.
-
-## 2. Pin Notepad: "ikon pin kosong" dan "gagal membuka"
+## 1. Pin Notepad: "ikon pin kosong" dan "gagal membuka"
 
 Dari `mashell.log`: `WARN ikon pin kosong` dan `WARN gagal membuka Notepad`.
 
@@ -46,7 +13,7 @@ Dari `mashell.log`: `WARN ikon pin kosong` dan `WARN gagal membuka Notepad`.
 - **[analisis agent]** Dua gejala itu konsisten dengan `notepad.exe` yang memang tidak ada di PC itu, bukan galat kode atau UWP. Cek: `where notepad` dan `Get-Command notepad` di PowerShell. Bila tidak ada, perbaikannya di sisi bawaan (jangan pin program yang tidak ada), bukan di sisi pembukaan.
 - Perbaikan yang diusulkan: log kode hasil `ShellExecuteW`, dan sembunyikan pin BAWAAN yang tidak ditemukan. Pin yang ditulis Andra di config tetap tampil dengan huruf awal supaya salah ketik kelihatan.
 
-## 3. Memisahkan PWA (YouTube Music) dari Chrome biasa
+## 2. Memisahkan PWA (YouTube Music) dari Chrome biasa
 
 Sekarang kunci pengelompokan slot adalah path exe (`dock_model.rs`, D34), jadi PWA Chrome dan Chrome biasa (exe sama) jadi satu slot.
 
@@ -58,11 +25,11 @@ Dari sumber:
 - Bila AUMID tidak terbaca dari proses lain, cadangan: bedakan lewat kelas atau judul jendela, atau lewat command line (opsional, dengan ongkos RAM/waktu).
 - Ikon: slot non-pin tampil dengan huruf awal karena D20 melarang ikon exe di proses utama. PWA akan tampil dengan huruf awal ("Y") sampai ada cache ikon untuk jendela (Q18). Dengan Pin to dock (3c), PWA yang di-pin bisa memakai ikon dari shortcut `.lnk`-nya lewat proses anak.
 
-## 4. Klik ulang = minimize
+## 3. Klik ulang = minimize
 
 Perilaku umum dock (macOS, taskbar Windows): jendela tunggal yang sedang di depan diminimalkan saat ikonnya diklik lagi. Usul implementasi: perluas `click_action` dengan `Minimize(hwnd)` bila `hwnds.len() == 1` dan jendela itu sedang foreground. `ShowWindow(SW_MINIMIZE)`. Murni dan bisa dites di Linux. Untuk jendela banyak, siklus HWND (D36) tidak berubah.
 
-## 5. Recycle Bin realtime
+## 4. Recycle Bin realtime
 
 - `SHQueryRecycleBinW` hanya mengembalikan ukuran dan jumlah item, tanpa pemberitahuan perubahan (dokumentasi Microsoft). Dengan root path null atau kosong hasilnya untuk semua drive.
 - Pemberitahuan perubahan shell: `SHChangeNotifyRegister` mengirim pesan ke sebuah HWND, dan beberapa pemberitahuan bisa digabung (dokumentasi Microsoft). Folder Recycle Bin sendiri mendaftar ke pemberitahuan ini lewat lokasi khusus `CSIDL_BITBUCKET` (terlihat di kode ReactOS, implementasi tiruan Windows).
@@ -70,7 +37,7 @@ Perilaku umum dock (macOS, taskbar Windows): jendela tunggal yang sedang di depa
 - **[analisis agent]** Rancangan: jendela pesan tersembunyi (message-only) di thread UI, daftar ke `CSIDL_BITBUCKET`, tiap pesan hanya menandai "kotor" lalu menjadwalkan `SHQueryRecycleBinW` dengan debounce. Polling 10 detik diganti polling lambat (misalnya 60 detik) sebagai cadangan, bukan dihapus. Tanpa timer animasi, RAM nyaris sama. Ini Q20.
 - Status aplikasi berjalan SUDAH berbasis peristiwa (`SetWinEventHook`, debounce 120 ms, D34). Bila Andra melihat tundaan, catat contohnya (aplikasi apa, berapa lama).
 
-## 6. Auto-hide
+## 5. Auto-hide
 
 ### Dock (sembunyi bila ada jendela yang menutupi)
 Referensi Seelen UI: mode sembunyi dock ada tiga: selalu tampil, auto-hide, atau sembunyi hanya saat ada jendela yang menumpuk (halaman fitur Seelen, "SeelenWeg"). Seelen juga punya riwayat perbaikan yang berguna sebagai daftar jebakan:
@@ -85,7 +52,7 @@ Referensi Seelen UI: mode sembunyi dock ada tiga: selalu tampil, auto-hide, atau
 - Pemicu yang lebih baik: appbar menerima `ABN_FULLSCREENAPP` dari shell (diuji pada Windows 10 22H2 dengan beberapa game, jawaban Microsoft Q&A). Mashell sudah mendaftarkan appbar (`src/win/appbar.rs`) tapi callback-nya ditunda sejak D17. Alternatif tak terdokumentasi: `WM_SHELLHOOKMESSAGE` dengan nilai HSHELL 53/54 untuk masuk/keluar layar penuh, tidak dianjurkan.
 - Pelajaran Seelen di atas berlaku (maksimal bukan layar penuh, naik kembali ke atas setelah keluar layar penuh).
 
-## 7. Launcher, menu profil, Pengaturan
+## 6. Launcher, menu profil, Pengaturan
 
 Referensi Seelen UI (rilis dan halaman fitur):
 - Item dock: menu klik kanan dengan tombol buka jendela baru (v2.1.0) dan ikon aplikasi (v2.7.0). Opsi sembunyikan aplikasi dari dock (v1.9.11). Penghitung instance (v2.2.0). Kunci item (v2.2.0). Pintasan Win+angka untuk item dock (v2.1.0), ide murah untuk Mashell nanti.
@@ -95,7 +62,7 @@ Referensi Seelen UI (rilis dan halaman fitur):
 - **[analisis agent]** Dua daftar pin terpisah (dock dan launcher) butuh dua tabel (Q17). Pengaturan sebagai jendela Slint tambahan harus disembunyikan bukan dihancurkan (pola launcher) agar RAM tidak naik saat idle, dan dibuat lazy (tidak dibuat sebelum dibuka). Ini Q21.
 - Aset: tetap buatan sendiri (UI-SPEC), Seelen hanya referensi perilaku.
 
-## 8. Installer dan uninstaller
+## 7. Installer dan uninstaller
 
 Opsi dari sumber:
 - Inno Setup: satu `.exe` (tidak membuat MSI), skrip berbahasa Pascal, ada wizard dan editor, cukup untuk aplikasi sederhana. Bisa diotomatiskan lewat `ISCC.exe`.
@@ -109,7 +76,6 @@ Opsi dari sumber:
 - Seelen UI rilis dan fitur: https://seelen.io/apps/seelen-ui/customizable-shell , https://github.com/eythaann/seelen-ui , rilis v2.8.0, v2.7.0, v2.3.11, v2.2.0, v2.1.0, v1.9.11 di https://seelen.io/apps/seelen-ui/releases/
 - AUMID: https://learn.microsoft.com/windows/win32/shell/appids , https://learn.microsoft.com/windows/win32/properties/props-system-appusermodel-id , https://learn.microsoft.com/windows/win32/api/shellapi/nf-shellapi-shgetpropertystoreforwindow , https://learn.microsoft.com/en-us/windows/win32/shell/samples-appusermodelidwindowproperty
 - Chromium, AUMID jendela browser dan aplikasi: https://chromium.googlesource.com/chromium/src/+/main/docs/windows_shortcut_and_taskbar_handling.md
-- SetForegroundWindow dan status Alt: https://www.codeproject.com/Tips/76427/How-to-bring-window-to-top-with-SetForegroundWindo , https://bugs.winehq.org/show_bug.cgi?id=45385 , https://projects.blender.org/blender/blender/issues/103722
 - Recycle Bin: https://learn.microsoft.com/el-gr/windows/win32/api/shellapi/nf-shellapi-shqueryrecyclebinw , https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shchangenotifyregister , https://doxygen.reactos.org/d2/d9e/CRecycleBinFolderViewCB_8cpp_source.html , https://learn.microsoft.com/en-us/answers/questions/5938073/how-to-refresh-recycle-bin-after-calling-(ifileope
 - Layar penuh: https://learn.microsoft.com/windows/win32/api/shellapi/nf-shellapi-shqueryusernotificationstate , https://learn.microsoft.com/windows/win32/api/shellapi/ne-shellapi-query_user_notification_state , https://learn.microsoft.com/en-us/answers/questions/1163229/whether-full-screen-message-events-can-be-detected , https://learn.microsoft.com/en-us/answers/questions/1516325/is-there-a-way-to-detect-when-another-app-enters-f
 - Installer: https://www.advancedinstaller.com/versus/wix-toolset/wix-toolset-vs-inno-setup-packaging-tool.html , https://www.advancedinstaller.com/choosing-the-right-windows-packaging-tool-as-developer.html , https://v2.tauri.app/distribute/windows-installer/ , https://github.com/elpiel/cargo-wix , https://users.rust-lang.org/t/how-to-make-an-installer-for-a-rust-program/89785

@@ -6,7 +6,7 @@ Arsip. Posisi terkini ada di `PROGRESS.md`. Entri terbaru di atas.
 
 ### 27 Des 2026 (siang) — Hasil uji 0.1.3, riset fitur, rencana Tahap 3b sampai 5
 - Potongan 4 lulus uji, 0.1.3 rilis, pembaruan otomatis terbukti dari 0.1.2 (pil muncul, `mashell-new.exe` + `pending.txt` terunduh dan terverifikasi).
-- Andra melaporkan bug Alt+Tab di 0.1.3 (belum diketahui penyebabnya), pin Notepad gagal, PWA tergabung dengan Chrome, dan 10 permintaan/ masukan fitur.
+- Andra melaporkan: pin Notepad gagal, PWA tergabung dengan Chrome, dan masukan fitur.
 - Agent meriset Seelen UI, dokumentasi Microsoft, Chromium dan diskusi pengembang: hasilnya `docs/RISET-FITUR.md`. D36 (detail klik dan Recycle Bin) dan D37 (ketahanan/auto-hide opsional) dicatat atas permintaan Andra. Q17 sampai Q24 dibuka. ROADMAP diberi Tahap 3b sampai 3e.
 
 ### 26 Des 2026 (siang) — Alt+Tab, alur PR, prompt sesi

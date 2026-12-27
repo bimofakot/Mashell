@@ -63,9 +63,8 @@ Selesai bila: dock tampil di atas taskbar Windows yang di-auto-hide, penanda akt
 
 Dari uji 0.1.3 di Windows oleh Andra, 27 Des 2026. Riset dan sumber: `docs/RISET-FITUR.md`. Satu butir (atau satu kelompok kecil) satu branch satu PR. Fitur yang memengaruhi perilaku umum bersifat opsional (D37).
 
-### 3b — Perbaikan (versi PATCH, prioritas tertinggi)
+### 3b — Perbaikan (versi PATCH)
 
-- [ ] **Bug Alt+Tab (0.1.3)**: `Alt+Tab` langsung memilih satu jendela, tidak bisa menahan Alt sambil menekan Tab berulang. Penyebab belum diketahui. Jangan menebak perbaikan: jalankan dulu matriks uji dan diagnosis di `RISET-FITUR.md` bagian 1 (bandingkan 0.1.2 dan 0.1.3, Mashell dimatikan, mouse di luar dock, timer Recycle Bin), tambahkan log yang cukup, baru perbaiki. Branch `fix/alt-tab`.
 - [ ] **Pin bawaan yang tidak ada**: log menulis `ikon pin kosong` dan `gagal membuka Notepad`. Dugaan kuat: `notepad.exe` tidak ada di PC itu (pencarian PATH, System32, folder Windows gagal), bukan galat kode. Perbaikan: catat kode hasil `ShellExecuteW` dan jalur yang dicari ke log, dan sembunyikan pin bawaan yang tidak ditemukan. Pin dari config pengguna tetap tampil (huruf awal) agar salah ketik terlihat.
 - [ ] **Klik ulang = minimize**: bila aplikasi punya satu jendela dan jendela itu sedang di depan, klik meminimalkannya (`ShowWindow SW_MINIMIZE`). Logikanya masuk `click_action` (murni, dites di Linux). Aplikasi berjendela banyak tetap berganti melingkar (D36).
 - [ ] **Pisahkan PWA dari browser**: kunci pengelompokan slot menjadi exe + AppUserModelID jendela (Q18). YouTube Music (PWA) tampil sebagai ikon sendiri, dua jendela Chrome biasa tetap satu ikon dengan penghitung 2.
