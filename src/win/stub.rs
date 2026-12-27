@@ -39,6 +39,9 @@ pub mod shell {
     pub fn open(_target: &str) -> bool {
         false
     }
+    pub fn recycle_bin_items() -> Option<u64> {
+        None
+    }
     pub fn spawn_self_hidden(_arg: &str) -> Option<std::process::Child> {
         None
     }

@@ -1,7 +1,7 @@
 //! Membuka URI/aplikasi lewat shell Windows.
 
 use std::iter::once;
-use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW, ShellExecuteW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{PCWSTR, w};
 
@@ -55,4 +55,15 @@ pub fn run_hidden(program: &str, args: &[&str]) -> Option<(bool, String)> {
         out.status.success(),
         String::from_utf8_lossy(&out.stdout).into_owned(),
     ))
+}
+
+/// Jumlah item di Recycle Bin semua drive, atau `None` bila pertanyaan gagal.
+pub fn recycle_bin_items() -> Option<u64> {
+    let mut info = SHQUERYRBINFO {
+        cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: `info` lokal dengan `cbSize` terisi dan hidup selama panggilan. Path null berarti semua drive.
+    unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) }.ok()?;
+    Some(info.i64NumItems.max(0) as u64)
 }

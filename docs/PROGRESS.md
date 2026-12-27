@@ -4,31 +4,25 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 ## Status sekarang
 
-- Versi **0.1.2** (dinaikkan di PR `feat/auto-update`, rilis terbit setelah merge). Bar atas (Tahap 1) dan launcher (Tahap 2) lulus uji di PC Andra. CI dan rilis otomatis berjalan.
-- **Rilis `.exe` tanpa zip (D33)** sudah di-merge ke `main` (#7) dan CI hijau. `GITHUB-SETUP.md` sudah selaras. Format baru baru terpakai penuh
-  saat versi naik dan rilis terbit.
-- **Tahap 3 (dock)**: potongan 1 sampai 3 selesai, di-merge, dan lulus uji di Windows (27 Des 2026: dock bawah tengah, ikon pin, titik,
-  penghitung, urutan tetap; RAM Private 6,40 MB, Working Set 18,50 MB). Aplikasi non-pin tampil dengan huruf awal (D20). Klik belum ada (potongan 4).
-- **Pembaruan otomatis (D35, Q13 dan Q16 terjawab)** ditulis di `src/update.rs`, pil "Update X: mulai ulang" di bar, `check_updates` di config.
-  Disetujui Andra 27 Des 2026 sebagai prioritas sebelum potongan 4. Lulus fmt/clippy/27 tes di Linux (SHA-256, versi, penukaran exe).
-  BELUM teruji di Windows: unduhan lewat `curl.exe`, penukaran exe saat start, pil di bar. Bukti utamanya menunggu rilis setelah 0.1.2.
-- Temuan log: satu aksi memicu banyak event beruntun (perlu debounce), urutan daftar mengikuti z-order dan berubah tiap fokus pindah,
-  dan dua jendela Chrome memakai exe yang sama (perlu pengelompokan per exe). Dasar keputusan D34.
+- Versi **0.1.3** di branch `feat/dock-click` (belum di-merge). Rilis **0.1.2** sudah terbit dan lulus uji di Windows 10 LTSC (27 Des 2026):
+  bar dan dock normal, `mashell.log` mencatat `cek pembaruan: sudah versi terbaru` ~16 detik setelah start. CI hijau.
+- **Tahap 3 (dock)**: potongan 1 sampai 3 lulus uji. **Potongan 4 ditulis** (menunggu uji Andra): klik ikon (buka pin yang belum berjalan,
+  aktifkan jendela, klik berulang berganti melingkar menurut urutan HWND), Recycle Bin di ujung kanan (tong digambar di `dock.slint`, isi ditanya
+  tiap 10 detik lewat `SHQueryRecycleBinW`, klik membuka `shell:RecycleBinFolder`). Lulus fmt, clippy, dan 31 tes di Linux.
+  BELUM teruji di Windows: `SetForegroundWindow` dari proses non-latar-depan (seharusnya boleh karena klik di dock memberi Mashell input terakhir),
+  `SHQueryRecycleBinW`, tampilan sorot dan tong.
+- **Pembaruan otomatis (D35)**: unduh/tukar belum terbukti. Buktinya rilis 0.1.3 ini: biarkan 0.1.2 berjalan, pil "Update 0.1.3" harus muncul.
 - Ikon wifi di bar terkonfirmasi terpusat. Alt+Tab terkonfirmasi beres.
-- Keputusan 26 Des 2026: D31 (docs langsung ke `main`), D32 (judul/deskripsi PR blok teks, commit ringkas), D33 (rilis `.exe` tanpa zip,
-  diterapkan lewat PR di atas), D34 (desain dock). Terbuka: Q13, Q14, Q15 (taskbar vs tray), Q16 (pembaruan otomatis).
+- Terbuka: Q14 (gaya logo), Q15 (taskbar vs tray). Detail kecil potongan 4 (urutan siklus, polling 10 detik) belum jadi D36, tanya Andra bila mau dicatat.
 - Repo: https://github.com/bimofakot/Mashell. OS uji: Windows 10 Enterprise LTSC 21H2 (build 19044.7943).
 - Keterbatasan sandbox agent: `src/win/*` tidak bisa dibuild di Linux, jadi kode Win32 baru teruji lewat build Andra dan CI.
 
 ## Langkah berikutnya
 
-1. Merge PR `feat/auto-update` setelah `CI OK` hijau. Rilis 0.1.2 terbit otomatis (`mashell.exe` + `.sha256`). Pasang 0.1.2 dari halaman rilis
-   (cocokkan hash dengan perintah di README), jalankan, dan cek `mashell.log` (baris "cek pembaruan: sudah versi terbaru" setelah ~15 detik).
-2. Bukti pembaruan: rilis versi berikutnya (0.1.3, bisa berisi potongan 4) dan biarkan 0.1.2 yang terpasang berjalan. Pil "Update 0.1.3" harus muncul,
-   klik atau mulai ulang, lalu versi baru berjalan dan `mashell.exe.old` ada di sebelah exe. Pintasan bila ingin cepat: salin exe hasil build lokal
-   dengan `version` di `Cargo.toml` diturunkan sementara ke `0.1.1` ke folder lain, jalankan, dan ia akan menawarkan 0.1.2.
-3. Potongan 4: klik buka/aktifkan (`windows_watch::activate`), Recycle Bin.
-4. Potongan ketahanan: `TaskbarCreated`, `ABN_POSCHANGED`, `ABN_FULLSCREENAPP`, naikkan lagi topmost, cek DPI (lihat ROADMAP Tahap 3).
+1. Merge PR `feat/dock-click` setelah `CI OK` hijau. Rilis 0.1.3 terbit otomatis. Dengan 0.1.2 masih berjalan, cek pil "Update 0.1.3" di bar,
+   klik atau mulai ulang, pastikan versi baru berjalan dan `mashell.exe.old` ada di sebelah exe.
+2. Uji potongan 4 di Windows: klik pin belum jalan, klik app berjalan, klik berulang pada Chrome dua jendela, tong kosong/isi, klik tong.
+3. Potongan ketahanan: `TaskbarCreated`, `ABN_POSCHANGED`, `ABN_FULLSCREENAPP`, naikkan lagi topmost, cek DPI (lihat ROADMAP Tahap 3).
 
 ## Pengukuran yang sudah ada
 
@@ -46,17 +40,16 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan proyek Mashell. Tugas: Tahap 3 dock, potongan 4, satu branch satu PR (feat/dock-click):
-klik ikon dock: buka aplikasi bila belum jalan, aktifkan jendelanya bila sudah jalan, klik berulang berganti antar jendela satu exe
-(windows_watch::activate, D34), lalu Recycle Bin (SHQueryRecycleBin, klik membuka folder). Slot di src/dock_model.rs perlu membawa daftar hwnd.
-Naikkan versi sendiri sesuai aturan 5b bila pantas dirilis (rilis ini sekaligus membuktikan pembaruan otomatis dari 0.1.2).
-Sebelum mulai: tanya Andra apakah PR pembaruan otomatis (feat/auto-update, 0.1.2) sudah di-merge, CI hijau, rilis 0.1.2 terbit, dan hasil ujinya
-(mashell.log menulis hasil cek pembaruan). Bila ada temuan, perbaiki dulu di branch terpisah.
+Lanjutkan proyek Mashell. Tugas: Tahap 3 dock, potongan ketahanan, satu branch satu PR (feat/dock-resilience):
+TaskbarCreated, ABN_POSCHANGED, ABN_FULLSCREENAPP, naikkan lagi topmost, cek DPI (ROADMAP Tahap 3).
+Sebelum mulai: tanya Andra apakah PR potongan 4 (feat/dock-click, 0.1.3) sudah di-merge, CI hijau, rilis 0.1.3 terbit, apakah pil
+"Update 0.1.3" muncul di 0.1.2 dan penukaran exe berhasil (ada mashell.exe.old), serta hasil uji klik dock dan Recycle Bin.
+Bila ada temuan, perbaiki dulu di branch terpisah.
 
 Cara kerja: baca dari project knowledge (GitHub sync). Jangan git clone kecuali benar-benar dibutuhkan, minta izin Andra dulu.
 Judul dan deskripsi PR berupa blok teks mengikuti template PR, commit singkat (D32). Tanpa trailer atribusi di commit dan PR.
 Blok PowerShell: `cargo clean -p mashell` sebelum `cargo run --release`; beri nama zip bila lebih dari satu. Docs digabung ke PR yang sama.
-Status: potongan 1 sampai 3 dan pembaruan otomatis selesai ditulis. Cek `git log` di main agar tidak mengulang.
+Status: potongan 1 sampai 4 dan pembaruan otomatis selesai ditulis. Cek `git log` di main agar tidak mengulang.
 Keputusan terbuka: Q14, Q15. Jangan ubah DECISIONS.md tanpa bertanya.
-File kunci: AGENTS.md, docs/PROGRESS.md, docs/DECISIONS.md (D31 sampai D35), src/dock.rs, src/dock_model.rs, src/update.rs, src/win/windows_watch.rs.
+File kunci: AGENTS.md, docs/PROGRESS.md, docs/DECISIONS.md (D31 sampai D35), src/dock.rs, src/dock_model.rs, src/win/windows_watch.rs, src/win/appbar.rs.
 ```

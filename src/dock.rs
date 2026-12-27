@@ -1,10 +1,11 @@
 //! Dock: pil ikon di bawah tengah layar. Ikon pin dibaca dari `pins.cache` (dibuat proses anak),
 //! jendela terbuka dipantau lewat `windows_watch` dengan debounce, susunan ikon dari `dock_model`.
-//! Potongan ini hanya menampilkan. Klik (buka/aktifkan) menyusul di potongan 4.
+//! Klik ikon: buka pin yang belum berjalan, aktifkan jendela, klik berulang berganti jendela (`dock_model::click_action`).
+//! Ikon Recycle Bin di ujung kanan (kosong/isi, klik membuka folder).
 
 use crate::appcache;
 use crate::config::Pin;
-use crate::dock_model::{DockState, Slot, pins_match_cache};
+use crate::dock_model::{ClickAction, DockState, Slot, click_action, pins_match_cache};
 use crate::handle::hwnd_of;
 use crate::log;
 use crate::win;
@@ -28,6 +29,10 @@ const MARGIN_BOTTOM: f32 = 8.0;
 /// sekian milidetik kemudian, peristiwa berikutnya di rentang itu tidak menjadwalkan lagi, jadi
 /// pembaruan tidak tertunda terus walau ada jendela yang sering berganti judul.
 const DEBOUNCE: Duration = Duration::from_millis(120);
+/// Recycle Bin tidak punya pemberitahuan murah, jadi isinya ditanyakan berkala (jarang).
+const BIN_POLL: Duration = Duration::from_secs(10);
+/// Folder Recycle Bin untuk ShellExecute.
+const BIN_FOLDER: &str = "shell:RecycleBinFolder";
 
 struct Controller {
     ui: Dock,
@@ -40,6 +45,9 @@ struct Controller {
     refresh_timer: Timer,
     pending: Cell<bool>,
     setup_timer: Timer,
+    /// Recycle Bin ada isinya (terakhir ditanyakan).
+    bin_full: Cell<bool>,
+    bin_timer: Timer,
 }
 
 thread_local! {
@@ -70,9 +78,22 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
         refresh_timer: Timer::default(),
         pending: Cell::new(false),
         setup_timer: Timer::default(),
+        bin_full: Cell::new(false),
+        bin_timer: Timer::default(),
+    });
+    c.ui.on_item_clicked(|i| {
+        if let Some(c) = current() {
+            c.clicked(usize::try_from(i).unwrap_or(usize::MAX));
+        }
     });
     c.load_icons();
     c.refresh();
+    c.refresh_bin();
+    c.bin_timer.start(TimerMode::Repeated, BIN_POLL, || {
+        if let Some(c) = current() {
+            c.refresh_bin();
+        }
+    });
     c.place();
     c.ui.show()?;
     c.finish_window_setup();
@@ -147,6 +168,42 @@ impl Controller {
         *self.last.borrow_mut() = slots;
     }
 
+    /// Tanyakan isi Recycle Bin, gambar ulang bila berubah.
+    fn refresh_bin(&self) {
+        let full = win::shell::recycle_bin_items().is_some_and(|n| n > 0);
+        if self.bin_full.replace(full) != full {
+            let slots = self.last.borrow();
+            self.apply(&slots);
+        }
+    }
+
+    /// Klik ikon ke-`idx`. Indeks setelah slot terakhir adalah Recycle Bin.
+    fn clicked(&self, idx: usize) {
+        let action = {
+            let last = self.last.borrow();
+            match last.get(idx) {
+                Some(slot) => click_action(slot, win::windows_watch::foreground()),
+                None => {
+                    if !win::shell::open(BIN_FOLDER) {
+                        log::warn("Recycle Bin gagal dibuka");
+                    }
+                    return;
+                }
+            }
+        };
+        match action {
+            ClickAction::Launch(i) => {
+                if let Some(pin) = self.pins.get(i)
+                    && !win::shell::open(&pin.target)
+                {
+                    log::warn(&format!("gagal membuka {}", pin.name));
+                }
+            }
+            ClickAction::Activate(h) => win::windows_watch::activate(h),
+            ClickAction::Nothing => {}
+        }
+    }
+
     fn apply(&self, slots: &[Slot]) {
         let icons = self.icons.borrow();
         let items: Vec<DockItem> = slots
@@ -167,9 +224,23 @@ impl Controller {
                     count: i32::try_from(s.count).unwrap_or(i32::MAX),
                     running: s.count > 0,
                     active: s.active,
+                    is_bin: false,
+                    bin_full: false,
                 }
             })
             .collect();
+        let mut items = items;
+        items.push(DockItem {
+            name: "Recycle Bin".into(),
+            has_icon: false,
+            icon: Image::default(),
+            letter: "".into(),
+            count: 0,
+            running: false,
+            active: false,
+            is_bin: true,
+            bin_full: self.bin_full.get(),
+        });
         let n = items.len();
         self.model.set_vec(items);
         self.place_for(n);
