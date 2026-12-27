@@ -2,7 +2,7 @@
 //! dari pin di `config.toml` dan jendela yang sedang terbuka, sesuai D34.
 //!
 //! - Pin tampil lebih dulu menurut urutan config, lalu aplikasi lain.
-//! - Jendela dikelompokkan per exe dan dihitung.
+//! - Jendela dikelompokkan per exe, dihitung, dan daftar HWND-nya dibawa untuk klik (`click_action`).
 //! - Urutan aplikasi lain TETAP: yang baru muncul ditaruh di akhir, tidak ikut urutan z-order
 //!   (yang berubah tiap fokus pindah).
 
@@ -23,6 +23,40 @@ pub struct Slot {
     pub count: usize,
     /// Salah satu jendelanya sedang jadi latar depan.
     pub active: bool,
+    /// HWND jendela slot ini, urutan z dari atas (yang terbaru dipakai dulu). Kosong bila belum berjalan.
+    pub hwnds: Vec<isize>,
+}
+
+/// Yang dikerjakan saat sebuah ikon diklik.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClickAction {
+    /// Buka aplikasi pin ke-n (belum berjalan).
+    Launch(usize),
+    /// Aktifkan jendela ini.
+    Activate(isize),
+    /// Tidak ada yang bisa dilakukan (aplikasi non-pin tanpa jendela, sudah tutup).
+    Nothing,
+}
+
+/// Pilih jendela yang diaktifkan. Bila salah satunya sedang di latar depan, klik berganti ke jendela
+/// berikutnya menurut urutan HWND (tetap, tidak ikut z-order yang berubah tiap fokus pindah), melingkar.
+/// Bila tidak, jendela paling atas di z-order.
+pub fn pick_window(hwnds: &[isize], foreground: isize) -> Option<isize> {
+    if !hwnds.contains(&foreground) {
+        return hwnds.first().copied();
+    }
+    let mut sorted = hwnds.to_vec();
+    sorted.sort_unstable();
+    let at = sorted.iter().position(|&h| h == foreground)?;
+    Some(sorted[(at + 1) % sorted.len()])
+}
+
+/// Tentukan aksi klik untuk `slot`, dengan `foreground` = jendela latar depan saat ini.
+pub fn click_action(slot: &Slot, foreground: isize) -> ClickAction {
+    match pick_window(&slot.hwnds, foreground) {
+        Some(h) => ClickAction::Activate(h),
+        None => slot.pin.map_or(ClickAction::Nothing, ClickAction::Launch),
+    }
 }
 
 /// Ingatan urutan aplikasi non-pin antar pembaruan.
@@ -35,7 +69,7 @@ pub struct DockState {
 struct Other {
     key: String,
     name: String,
-    count: usize,
+    hwnds: Vec<isize>,
     active: bool,
 }
 
@@ -57,6 +91,7 @@ impl DockState {
                 name: p.name.clone(),
                 count: 0,
                 active: false,
+                hwnds: Vec::new(),
             })
             .collect();
         let mut others: Vec<Other> = Vec::new();
@@ -66,6 +101,7 @@ impl DockState {
             if let Some(i) = pins.iter().position(|p| pin_matches(&p.target, &w.exe)) {
                 slots[i].count += 1;
                 slots[i].active |= is_fg;
+                slots[i].hwnds.push(w.hwnd);
                 continue;
             }
             // Exe tidak terbaca (proses berhak admin): jangan digabung, tiap jendela berdiri sendiri.
@@ -79,13 +115,13 @@ impl DockState {
             };
             match others.iter_mut().find(|o| o.key == key) {
                 Some(o) => {
-                    o.count += 1;
+                    o.hwnds.push(w.hwnd);
                     o.active |= is_fg;
                 }
                 None => others.push(Other {
                     key,
                     name,
-                    count: 1,
+                    hwnds: vec![w.hwnd],
                     active: is_fg,
                 }),
             }
@@ -103,8 +139,9 @@ impl DockState {
                 slots.push(Slot {
                     pin: None,
                     name: o.name.clone(),
-                    count: o.count,
+                    count: o.hwnds.len(),
                     active: o.active,
+                    hwnds: o.hwnds.clone(),
                 });
             }
         }
@@ -243,6 +280,58 @@ mod tests {
         assert_eq!(s.len(), 4);
         assert_eq!(s[2].count, 1);
         assert_eq!(s[2].name, "jendela 5");
+    }
+
+    #[test]
+    fn slot_membawa_hwnd_menurut_urutan_z() {
+        let mut st = DockState::default();
+        let w = [
+            win(7, r"C:\Chrome\chrome.exe"),
+            win(2, r"C:\Windows\explorer.exe"),
+            win(5, r"C:\Chrome\chrome.exe"),
+            win(9, r"C:\x\alpha.exe"),
+        ];
+        let s = st.compute(&pins(), &w, 0);
+        assert_eq!(s[0].hwnds, [2]);
+        assert_eq!(s[1].hwnds, [7, 5]);
+        assert_eq!(s[2].hwnds, [9]);
+        assert_eq!(s[1].count, s[1].hwnds.len());
+    }
+
+    #[test]
+    fn pick_window_pertama_bila_tidak_ada_yang_di_depan() {
+        assert_eq!(pick_window(&[7, 5, 9], 100), Some(7));
+        assert_eq!(pick_window(&[7, 5, 9], 0), Some(7));
+        assert_eq!(pick_window(&[], 0), None);
+    }
+
+    #[test]
+    fn pick_window_berganti_melingkar_menurut_urutan_hwnd() {
+        // Urutan z berubah tiap fokus pindah, siklus tetap 5 -> 7 -> 9 -> 5.
+        assert_eq!(pick_window(&[7, 5, 9], 5), Some(7));
+        assert_eq!(pick_window(&[5, 7, 9], 7), Some(9));
+        assert_eq!(pick_window(&[9, 5, 7], 9), Some(5));
+        // Satu jendela: tetap jendela itu.
+        assert_eq!(pick_window(&[4], 4), Some(4));
+    }
+
+    #[test]
+    fn klik_membuka_pin_yang_belum_berjalan_dan_mengaktifkan_yang_berjalan() {
+        let mut st = DockState::default();
+        let s = st.compute(&pins(), &[win(3, r"C:\x\alpha.exe")], 0);
+        // Pin Chrome belum berjalan: buka pin ke-1.
+        assert_eq!(click_action(&s[1], 0), ClickAction::Launch(1));
+        // Aplikasi lain yang berjalan: aktifkan jendelanya.
+        assert_eq!(click_action(&s[2], 0), ClickAction::Activate(3));
+        // Non-pin tanpa jendela (sudah tutup antara render dan klik): tidak ada aksi.
+        let kosong = Slot {
+            pin: None,
+            name: "x".into(),
+            count: 0,
+            active: false,
+            hwnds: Vec::new(),
+        };
+        assert_eq!(click_action(&kosong, 0), ClickAction::Nothing);
     }
 
     #[test]

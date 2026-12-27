@@ -12,21 +12,27 @@ export struct DockItem {
     count: int,
     running: bool,
     active: bool,
+    // Ikon Recycle Bin (digambar sendiri, tanpa ikon sistem). `bin-full`: ada isinya.
+    is-bin: bool,
+    bin-full: bool,
 }
 
 component DockCell inherits Rectangle {
     in property <DockItem> item;
+    callback clicked();
     width: 44px;
     height: 56px;
+    background: touch.has-hover ? #ffffff14 : transparent;
+    border-radius: 10px;
 
-    if root.item.has-icon: Image {
+    if !root.item.is-bin && root.item.has-icon: Image {
         source: root.item.icon;
         x: 6px;
         y: 7px;
         width: 32px;
         height: 32px;
     }
-    if !root.item.has-icon: Rectangle {
+    if !root.item.is-bin && !root.item.has-icon: Rectangle {
         x: 6px;
         y: 7px;
         width: 32px;
@@ -40,6 +46,39 @@ component DockCell inherits Rectangle {
             font-weight: 700;
             horizontal-alignment: center;
             vertical-alignment: center;
+        }
+    }
+
+    // Recycle Bin: tutup, pegangan, dan badan tong. Badan lebih terang bila ada isinya.
+    if root.item.is-bin: Rectangle {
+        x: 10px;
+        y: 12px;
+        width: 24px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: #d0d0d0;
+    }
+    if root.item.is-bin: Rectangle {
+        x: 18px;
+        y: 9px;
+        width: 8px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: #d0d0d0;
+    }
+    if root.item.is-bin: Rectangle {
+        x: 12px;
+        y: 16px;
+        width: 20px;
+        height: 20px;
+        border-radius: 3px;
+        background: root.item.bin-full ? #d0d0d0 : #6b6b6b;
+        for dx in [0, 1, 2]: Rectangle {
+            x: 4px + dx * 5px;
+            y: 3px;
+            width: 2px;
+            height: 13px;
+            background: #1a1a1a;
         }
     }
 
@@ -70,6 +109,12 @@ component DockCell inherits Rectangle {
         border-radius: 2.5px;
         background: root.item.active ? #8b5cf6 : #8a8a8a;
     }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
 }
 
 export component Dock inherits Window {
@@ -79,6 +124,7 @@ export component Dock inherits Window {
     preferred-width: 200px;
     preferred-height: 56px;
     in property <[DockItem]> items;
+    callback item-clicked(int);
 
     Rectangle {
         background: #1a1a1ad9;
@@ -89,8 +135,11 @@ export component Dock inherits Window {
             padding-right: 8px;
             spacing: 4px;
             alignment: center;
-            for item in root.items: DockCell {
+            for item[idx] in root.items: DockCell {
                 item: item;
+                clicked => {
+                    root.item-clicked(idx);
+                }
             }
         }
     }

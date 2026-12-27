@@ -52,8 +52,8 @@ Isi: pil gelap di bawah tengah layar, ikon aplikasi yang di-pin, titik penanda a
 
 - [x] Daftar pin dari `config.toml` (`src/config.rs`, 6 tes lulus), tampil di dock (potongan 3, menunggu uji Andra).
 - [x] (lulus uji `--debug-windows` 26 Des 2026: hook terpasang 4, daftar benar, belum terhubung ke UI) Pantau jendela terbuka lewat `SetWinEventHook` (bukan polling), saring jendela yang pantas tampil (bukan tool window, tidak cloaked).
-- [ ] Klik: buka aplikasi kalau belum jalan, pulihkan/aktifkan kalau sudah jalan.
-- [ ] Recycle Bin: ikon kosong/isi (`SHQueryRecycleBin`), klik membuka folder.
+- [~] Klik: buka aplikasi kalau belum jalan, aktifkan kalau sudah jalan, klik berulang berganti jendela. Ditulis di potongan 4 (0.1.3), menunggu uji Andra.
+- [~] Recycle Bin: ikon kosong/isi (`SHQueryRecycleBinW`, ditanya tiap 10 detik), klik membuka folder. Ditulis di potongan 4 (0.1.3), menunggu uji Andra.
 - [~] Pengelompokan per exe dengan penghitung, urutan ikon tetap, ikon pin dari `pins.cache` (D34): dikerjakan di potongan 3 (`dock.slint`, `dock.rs`, `dock_model.rs`), menunggu uji Andra di Windows. Aplikasi non-pin tampil dengan huruf awal (ikon exe di proses utama dilarang D20).
 - [ ] Ketahanan (potongan terpisah): daftarkan ulang appbar saat `TaskbarCreated` (Explorer restart) dan `ABN_POSCHANGED`, sembunyi saat `ABN_FULLSCREENAPP`, naikkan lagi jendela topmost bila tenggelam (aplikasi WinUI 3), cek DPI.
 - [ ] Sembunyi otomatis saat ada jendela maksimal (opsional, boleh ditunda).

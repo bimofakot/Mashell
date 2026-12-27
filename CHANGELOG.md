@@ -20,8 +20,17 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
-Rencana: klik dan Recycle Bin dock (Tahap 3), widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5).
-Lihat `docs/ROADMAP.md`.
+Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+
+## [0.1.3] - 2026-12-27
+
+### Ditambah
+- Tahap 3 (dock), potongan 4: klik ikon dock. Pin yang belum berjalan dibuka (ShellExecute), aplikasi yang berjalan diaktifkan lewat
+  `windows_watch::activate`, dan klik berulang pada aplikasi dengan banyak jendela berganti melingkar menurut urutan HWND (tetap, tidak ikut
+  z-order). Slot di `src/dock_model.rs` kini membawa daftar HWND, aksi klik ada di `click_action` (murni, dites di Linux).
+- Recycle Bin di ujung kanan dock: tong digambar sendiri di `ui/dock.slint` (terang bila ada isinya), isinya ditanyakan lewat
+  `SHQueryRecycleBinW` setiap 10 detik, klik membuka folder (`shell:RecycleBinFolder`). Efek samping: sel dock menyala tipis saat disorot.
+- Rilis ini sekaligus bukti pembaruan otomatis: 0.1.2 yang sedang berjalan harus menawarkan 0.1.3.
 
 ## [0.1.2] - 2026-12-27
 
