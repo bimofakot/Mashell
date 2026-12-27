@@ -4,25 +4,25 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 ## Status sekarang
 
-- Versi **0.1.3** di branch `feat/dock-click` (belum di-merge). Rilis **0.1.2** sudah terbit dan lulus uji di Windows 10 LTSC (27 Des 2026):
-  bar dan dock normal, `mashell.log` mencatat `cek pembaruan: sudah versi terbaru` ~16 detik setelah start. CI hijau.
-- **Tahap 3 (dock)**: potongan 1 sampai 3 lulus uji. **Potongan 4 ditulis** (menunggu uji Andra): klik ikon (buka pin yang belum berjalan,
-  aktifkan jendela, klik berulang berganti melingkar menurut urutan HWND), Recycle Bin di ujung kanan (tong digambar di `dock.slint`, isi ditanya
-  tiap 10 detik lewat `SHQueryRecycleBinW`, klik membuka `shell:RecycleBinFolder`). Lulus fmt, clippy, dan 31 tes di Linux.
-  BELUM teruji di Windows: `SetForegroundWindow` dari proses non-latar-depan (seharusnya boleh karena klik di dock memberi Mashell input terakhir),
-  `SHQueryRecycleBinW`, tampilan sorot dan tong.
-- **Pembaruan otomatis (D35)**: unduh/tukar belum terbukti. Buktinya rilis 0.1.3 ini: biarkan 0.1.2 berjalan, pil "Update 0.1.3" harus muncul.
-- Ikon wifi di bar terkonfirmasi terpusat. Alt+Tab terkonfirmasi beres.
-- Terbuka: Q14 (gaya logo), Q15 (taskbar vs tray). Detail kecil potongan 4 (urutan siklus, polling 10 detik) belum jadi D36, tanya Andra bila mau dicatat.
+- Versi **0.1.3** sudah rilis dan di-merge ke `main` (#10). Uji Windows 27 Des 2026 oleh Andra: potongan 4 lulus (klik ikon, Recycle Bin), CI hijau,
+  dan **pembaruan otomatis terbukti**: 0.1.2 menawarkan pil "Update 0.1.3: mulai ulang", `mashell-new.exe` dan `pending.txt` terunduh dan terverifikasi.
+  (Penukaran exe saat mulai ulang dan `mashell.exe.old`: belum dikonfirmasi Andra, tanyakan.)
+- **Tahap 3 (dock) selesai secara fungsi.** Temuan uji dan permintaan fitur Andra dicatat di `ROADMAP.md` (Tahap 3b sampai 3e, 4, 5),
+  `DECISIONS.md` (D36, D37, Q17 sampai Q24), dan riset di `RISET-FITUR.md`.
+- **Temuan paling penting: bug Alt+Tab di 0.1.3** (Alt+Tab langsung memilih satu jendela, tidak bisa menahan Alt sambil Tab berulang). Penyebab BELUM diketahui.
+  Andra diminta menjalankan matriks uji T1 sampai T6 di `RISET-FITUR.md` bagian 1. Hasil T1 (tanpa Mashell) dan T2 (hanya 0.1.2) paling menentukan.
+- Temuan lain: pin Notepad bawaan (dugaan: `notepad.exe` tidak ada di PC itu), PWA YouTube Music tergabung dengan Chrome biasa, klik ulang belum meminimalkan.
+- Terbuka: Q14 (gaya logo), Q15 (taskbar vs tray), Q17 sampai Q24 (rancangan fitur baru).
 - Repo: https://github.com/bimofakot/Mashell. OS uji: Windows 10 Enterprise LTSC 21H2 (build 19044.7943).
-- Keterbatasan sandbox agent: `src/win/*` tidak bisa dibuild di Linux, jadi kode Win32 baru teruji lewat build Andra dan CI.
+- Keterbatasan sandbox agent: `src/win/*` tidak bisa dibuild di Linux (target Windows tidak bisa dipasang), jadi kode Win32 baru teruji lewat build Andra dan CI.
 
 ## Langkah berikutnya
 
-1. Merge PR `feat/dock-click` setelah `CI OK` hijau. Rilis 0.1.3 terbit otomatis. Dengan 0.1.2 masih berjalan, cek pil "Update 0.1.3" di bar,
-   klik atau mulai ulang, pastikan versi baru berjalan dan `mashell.exe.old` ada di sebelah exe.
-2. Uji potongan 4 di Windows: klik pin belum jalan, klik app berjalan, klik berulang pada Chrome dua jendela, tong kosong/isi, klik tong.
-3. Potongan ketahanan: `TaskbarCreated`, `ABN_POSCHANGED`, `ABN_FULLSCREENAPP`, naikkan lagi topmost, cek DPI (lihat ROADMAP Tahap 3).
+1. Andra: jalankan matriks uji Alt+Tab (T1 sampai T6) dan laporkan. Cek juga `where notepad`.
+2. `fix/alt-tab`: diagnosis dengan `--debug-alt-tab`, lalu perbaikan, rilis PATCH 0.1.4. Bersama (atau PR terpisah) pin bawaan yang tidak ada, klik ulang = minimize.
+3. Spike AUMID (`--debug-windows` mencetak AUMID), lalu pemisahan PWA (Q18).
+4. 3c klik kanan dan manajemen pin (butuh Q17), 3d auto-hide (Q19), 3e realtime dan ketahanan (Q20, D37).
+5. Tahap 4: launcher, menu profil, Pengaturan (Q21 sampai Q23). Tahap 5: installer (Q24).
 
 ## Pengukuran yang sudah ada
 
@@ -40,16 +40,16 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan proyek Mashell. Tugas: Tahap 3 dock, potongan ketahanan, satu branch satu PR (feat/dock-resilience):
-TaskbarCreated, ABN_POSCHANGED, ABN_FULLSCREENAPP, naikkan lagi topmost, cek DPI (ROADMAP Tahap 3).
-Sebelum mulai: tanya Andra apakah PR potongan 4 (feat/dock-click, 0.1.3) sudah di-merge, CI hijau, rilis 0.1.3 terbit, apakah pil
-"Update 0.1.3" muncul di 0.1.2 dan penukaran exe berhasil (ada mashell.exe.old), serta hasil uji klik dock dan Recycle Bin.
-Bila ada temuan, perbaiki dulu di branch terpisah.
+Lanjutkan proyek Mashell. Tugas: bug Alt+Tab di 0.1.3, satu branch satu PR (fix/alt-tab), rilis PATCH 0.1.4 bila pantas.
+Baca docs/RISET-FITUR.md bagian 1 (matriks uji T1 sampai T6, rencana --debug-alt-tab) dan ROADMAP Tahap 3b.
+Sebelum mulai: tanya Andra hasil T1 (tanpa Mashell), T2 (hanya 0.1.2), T3 (mouse jauh dari dock), `where notepad`, dan apakah penukaran exe
+setelah "Update 0.1.3: mulai ulang" berhasil (ada mashell.exe.old). Jangan menebak perbaikan tanpa log yang menunjuk sebabnya.
+Setelah bug Alt+Tab: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang = minimize, spike AUMID untuk PWA (Q18).
 
 Cara kerja: baca dari project knowledge (GitHub sync). Jangan git clone kecuali benar-benar dibutuhkan, minta izin Andra dulu.
 Judul dan deskripsi PR berupa blok teks mengikuti template PR, commit singkat (D32). Tanpa trailer atribusi di commit dan PR.
 Blok PowerShell: `cargo clean -p mashell` sebelum `cargo run --release`; beri nama zip bila lebih dari satu. Docs digabung ke PR yang sama.
-Status: potongan 1 sampai 4 dan pembaruan otomatis selesai ditulis. Cek `git log` di main agar tidak mengulang.
-Keputusan terbuka: Q14, Q15. Jangan ubah DECISIONS.md tanpa bertanya.
-File kunci: AGENTS.md, docs/PROGRESS.md, docs/DECISIONS.md (D31 sampai D35), src/dock.rs, src/dock_model.rs, src/win/windows_watch.rs, src/win/appbar.rs.
+Status: Tahap 3 selesai fungsi (0.1.3, pembaruan otomatis terbukti). Cek `git log` di main agar tidak mengulang.
+Keputusan terbuka: Q14, Q15, Q17 sampai Q24. Jangan ubah DECISIONS.md tanpa bertanya.
+File kunci: AGENTS.md, docs/PROGRESS.md, docs/ROADMAP.md, docs/DECISIONS.md (D31 sampai D37), docs/RISET-FITUR.md, src/dock.rs, src/dock_model.rs, src/win/windows_watch.rs, src/win/window.rs.
 ```

@@ -52,19 +52,51 @@ Isi: pil gelap di bawah tengah layar, ikon aplikasi yang di-pin, titik penanda a
 
 - [x] Daftar pin dari `config.toml` (`src/config.rs`, 6 tes lulus), tampil di dock (potongan 3, menunggu uji Andra).
 - [x] (lulus uji `--debug-windows` 26 Des 2026: hook terpasang 4, daftar benar, belum terhubung ke UI) Pantau jendela terbuka lewat `SetWinEventHook` (bukan polling), saring jendela yang pantas tampil (bukan tool window, tidak cloaked).
-- [~] Klik: buka aplikasi kalau belum jalan, aktifkan kalau sudah jalan, klik berulang berganti jendela. Ditulis di potongan 4 (0.1.3), menunggu uji Andra.
-- [~] Recycle Bin: ikon kosong/isi (`SHQueryRecycleBinW`, ditanya tiap 10 detik), klik membuka folder. Ditulis di potongan 4 (0.1.3), menunggu uji Andra.
+- [x] Klik: buka aplikasi kalau belum jalan, aktifkan kalau sudah jalan, klik berulang berganti jendela (0.1.3, lulus uji 27 Des 2026, D36). Temuan uji: Tahap 3b.
+- [x] Recycle Bin: ikon kosong/isi (`SHQueryRecycleBinW`, ditanya tiap 10 detik), klik membuka folder (0.1.3, lulus uji 27 Des 2026, D36). Realtime: Tahap 3e.
 - [~] Pengelompokan per exe dengan penghitung, urutan ikon tetap, ikon pin dari `pins.cache` (D34): dikerjakan di potongan 3 (`dock.slint`, `dock.rs`, `dock_model.rs`), menunggu uji Andra di Windows. Aplikasi non-pin tampil dengan huruf awal (ikon exe di proses utama dilarang D20).
-- [ ] Ketahanan (potongan terpisah): daftarkan ulang appbar saat `TaskbarCreated` (Explorer restart) dan `ABN_POSCHANGED`, sembunyi saat `ABN_FULLSCREENAPP`, naikkan lagi jendela topmost bila tenggelam (aplikasi WinUI 3), cek DPI.
-- [ ] Sembunyi otomatis saat ada jendela maksimal (opsional, boleh ditunda).
+- [ ] Ketahanan dan auto-hide: dipindah ke Tahap 3b sampai 3e di bawah dan dijadikan opsional (D37).
 
 Selesai bila: dock tampil di atas taskbar Windows yang di-auto-hide, penanda aktif akurat saat aplikasi dibuka/ditutup. Target total proses: di bawah 80 MB.
+
+## Tahap 3b sampai 3e — Temuan uji 0.1.3 dan lanjutan dock
+
+Dari uji 0.1.3 di Windows oleh Andra, 27 Des 2026. Riset dan sumber: `docs/RISET-FITUR.md`. Satu butir (atau satu kelompok kecil) satu branch satu PR. Fitur yang memengaruhi perilaku umum bersifat opsional (D37).
+
+### 3b — Perbaikan (versi PATCH, prioritas tertinggi)
+
+- [ ] **Bug Alt+Tab (0.1.3)**: `Alt+Tab` langsung memilih satu jendela, tidak bisa menahan Alt sambil menekan Tab berulang. Penyebab belum diketahui. Jangan menebak perbaikan: jalankan dulu matriks uji dan diagnosis di `RISET-FITUR.md` bagian 1 (bandingkan 0.1.2 dan 0.1.3, Mashell dimatikan, mouse di luar dock, timer Recycle Bin), tambahkan log yang cukup, baru perbaiki. Branch `fix/alt-tab`.
+- [ ] **Pin bawaan yang tidak ada**: log menulis `ikon pin kosong` dan `gagal membuka Notepad`. Dugaan kuat: `notepad.exe` tidak ada di PC itu (pencarian PATH, System32, folder Windows gagal), bukan galat kode. Perbaikan: catat kode hasil `ShellExecuteW` dan jalur yang dicari ke log, dan sembunyikan pin bawaan yang tidak ditemukan. Pin dari config pengguna tetap tampil (huruf awal) agar salah ketik terlihat.
+- [ ] **Klik ulang = minimize**: bila aplikasi punya satu jendela dan jendela itu sedang di depan, klik meminimalkannya (`ShowWindow SW_MINIMIZE`). Logikanya masuk `click_action` (murni, dites di Linux). Aplikasi berjendela banyak tetap berganti melingkar (D36).
+- [ ] **Pisahkan PWA dari browser**: kunci pengelompokan slot menjadi exe + AppUserModelID jendela (Q18). YouTube Music (PWA) tampil sebagai ikon sendiri, dua jendela Chrome biasa tetap satu ikon dengan penghitung 2.
+
+### 3c — Klik kanan dan manajemen pin (satu PR)
+
+- [ ] Menu klik kanan pada ikon dock: Pin to dock / Unpin, Buka jendela baru, Tutup jendela. Pin baru dan pelepasan pin tersimpan sesuai Q17 (pin dock dan pin launcher dua daftar terpisah).
+- [ ] Setiap pin bisa dilepas, termasuk pin bawaan. Aplikasi non-pin yang sedang berjalan bisa di-pin dari menunya.
+- [ ] Pilihan teknis menu: `PopupWindow` Slint atau jendela kecil sendiri. Pilih yang tidak menambah RAM saat idle.
+
+### 3d — Auto-hide (opsional, Q19)
+
+- [ ] Dock: tiga mode (selalu tampil, sembunyi bila ada jendela yang menutupi dock, auto-hide dari tepi layar). Memakai peristiwa jendela yang sudah ada (D34) dan hitungan persegi panjang yang murni dan bisa dites di Linux. Bawaan tetap tampil.
+- [ ] Topbar: sembunyi saat aplikasi layar penuh (film, game) lewat `ABN_FULLSCREENAPP` dari appbar (callback appbar ditunda sejak D17, kini dikerjakan), kembali saat keluar layar penuh. Tanpa timer polling.
+
+### 3e — Realtime dan ketahanan (opsional, D37)
+
+- [ ] Recycle Bin realtime (Q20): `SHChangeNotifyRegister` ke jendela pesan tersembunyi, polling lambat sebagai cadangan. Status aplikasi berjalan sudah berbasis peristiwa (`SetWinEventHook`, debounce 120 ms), bila Andra melihat tundaan, sertakan contoh dan catat di log.
+- [ ] Ketahanan: `TaskbarCreated`, `ABN_POSCHANGED`, naikkan lagi topmost, cek DPI. Aktif hanya bila dinyalakan di `config.toml` (nanti di Pengaturan).
 
 ## Tahap 4 — Musik dan polesan
 
 - [ ] Widget musik di dock: judul, sampul, sebelumnya/jeda/berikutnya, lewat API sesi media Windows (`Windows.Media.Control`).
 - [ ] Animasi halus yang murah (jangan ada timer animasi saat idle).
 - [ ] Tema warna lewat `config.toml`.
+
+Tambahan dari uji 0.1.3 (Andra, 27 Des 2026):
+
+- [ ] Launcher (`Alt+Space`): klik kanan pada aplikasi dengan "Pin to launcher" (daftar terpisah dari pin dock). Tampilan awal hanya aplikasi ter-pin, tombol "All apps" menampilkan seluruh aplikasi terpasang (Q23).
+- [ ] Menu profil: nama `andra` di bar dan launcher bisa diklik, memunculkan dropdown pintasan (Q22).
+- [ ] Pengaturan Mashell (Q21): tempat kunci opsional D37, autostart (D27), cek pembaruan (D35), pin. Pil "Update X" dibuat lebih mencolok dan juga tampil di Pengaturan (Q22).
 
 ## Tahap 5 — Pemakaian harian
 
@@ -77,8 +109,9 @@ Permintaan Andra, 26 Des 2026, rancangannya disetujui (D26 sampai D29 di DECISIO
 - [ ] Logo dan ikon aplikasi (`.ico` multi-ukuran) yang disematkan ke exe (D29).
 - [x] Mashell tidak muncul di taskbar maupun Alt+Tab (tool window), dan tidak membuat ikon di system tray. Sudah berlaku sejak Tahap 1. Pertahankan.
 - [ ] Build rilis, file `.exe` tunggal, panduan pasang dan hapus di README.
+- [ ] Installer dan uninstaller resmi (permintaan Andra, 27 Des 2026): pilih folder pasang, entri Tambah/Hapus Program, uninstaller bawaan. Usul Inno Setup, bawaan per-pengguna agar pembaruan otomatis tetap jalan (Q24). Dibuat di CI (`release.yml`) bersama `.exe` mandiri.
 - [ ] Tinjau ulang pemakaian RAM akhir, bandingkan dengan Seelen, catat di PROGRESS.md.
 
 ## Ditunda / mungkin nanti
 
-System tray penuh, notifikasi sendiri, multi-monitor, efek blur (akrilik), pengaturan lewat GUI.
+System tray penuh, notifikasi sendiri, multi-monitor, efek blur (akrilik). (Pengaturan lewat GUI kini direncanakan di Tahap 4, Q21.)
