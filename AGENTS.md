@@ -2,6 +2,7 @@
 
 Baca file ini PERTAMA di setiap sesi baru, termasuk saat pindah akun. Lalu baca berurutan:
 `docs/PROGRESS.md` (posisi terakhir) → `docs/ROADMAP.md` → `docs/ARCHITECTURE.md` → `docs/DECISIONS.md` → `docs/UI-SPEC.md`.
+Sebelum mengerjakan sebuah fitur, baca file fiturnya di `docs/riset/` (indeks: `docs/riset/README.md`) dan cocokkan dengan daftar periksanya.
 `docs/LOG.md` (arsip sesi lama) dan `docs/PANDUAN-ANDRA.md` (catatan untuk Andra) dibaca hanya bila perlu.
 
 ## 1. Proyek dalam satu paragraf

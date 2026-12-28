@@ -20,6 +20,9 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
+### Dokumen
+- `docs/riset/`: bahan riset per fitur dengan daftar periksa (belum lengkap, lihat indeksnya).
+
 Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
 
 ## [0.1.3] - 2026-12-27

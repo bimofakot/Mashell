@@ -13,7 +13,11 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 - Repo: https://github.com/bimofakot/Mashell. OS uji: Windows 10 Enterprise LTSC 21H2 (build 19044.7943).
 - Keterbatasan sandbox agent: `src/win/*` tidak bisa dibuild di Linux (target Windows tidak bisa dipasang), jadi kode Win32 baru teruji lewat build Andra dan CI.
 
+- **Riset (28 Des 2026):** `docs/riset/` berisi 13 file + indeks; 7 topik belum diriset, sebagian file masih ringkas. Belum diperiksa silang/diuji.
+
 ## Langkah berikutnya
+
+0. Lanjutkan riset yang tertunda (lihat `docs/riset/README.md`).
 
 1. Andra: cek `where notepad` (dugaan penyebab pin Notepad gagal).
 2. `fix/dock-polish`: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang = minimize, rilis PATCH 0.1.4.
@@ -37,16 +41,14 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan proyek Mashell. Tugas: Tahap 3b, satu branch satu PR (fix/dock-polish), rilis PATCH 0.1.4 bila pantas:
-pin bawaan yang tidak ada (catat kode hasil ShellExecuteW ke log, sembunyikan pin BAWAAN yang tidak ditemukan, pin config tetap tampil),
-klik ulang pada aplikasi satu jendela yang sedang di depan = minimize (perluas click_action, dites di Linux).
-Baca docs/ROADMAP.md Tahap 3b dan docs/RISET-FITUR.md. Lalu spike AUMID (`--debug-windows` mencetak AUMID) untuk memisahkan PWA (Q18).
-Sebelum mulai: tanya Andra hasil `where notepad` dan apakah penukaran exe setelah "Update 0.1.3: mulai ulang" berhasil (ada mashell.exe.old).
-
-Cara kerja: baca dari project knowledge (GitHub sync). Jangan git clone kecuali benar-benar dibutuhkan, minta izin Andra dulu.
-Judul dan deskripsi PR berupa blok teks mengikuti template PR, commit singkat (D32). Tanpa trailer atribusi di commit dan PR.
-Blok PowerShell: `cargo clean -p mashell` sebelum `cargo run --release`; beri nama zip bila lebih dari satu. Docs digabung ke PR yang sama.
-Status: Tahap 3 selesai fungsi (0.1.3, pembaruan otomatis terbukti). Cek `git log` di main agar tidak mengulang.
-Keputusan terbuka: Q14, Q15, Q17 sampai Q24. Jangan ubah DECISIONS.md tanpa bertanya.
-File kunci: AGENTS.md, docs/PROGRESS.md, docs/ROADMAP.md, docs/DECISIONS.md (D31 sampai D37), docs/RISET-FITUR.md, src/dock.rs, src/dock_model.rs, src/config.rs, src/win/windows_watch.rs.
+Lanjutkan riset Mashell. Kondisi: docs/riset/ berisi 13 file + README.md (indeks). Tugas: (1) tulis 7 file yang belum ada:
+ketahanan-shell (RESI), pengaturan-config (CONF, dengan tabel kunci pengaturan), autostart-installer-pembaruan (DIST),
+keamanan-diagnostik (DIAG), musik-media (MEDIA), tray-sistem (TRAY), notifikasi (NOTIF). (2) Perdalam file ringkas
+(animasi, performa, slint, tema/aksesibilitas, launcher, ikon/cache, bar atas, kontrol sistem, pratinjau dan menu dock):
+detail kecil yang hilang, verifikasi klaim [belum terverifikasi]. Format ikuti docs/riset/dock.md. Perbarui README.md.
+Hemat batas pemakaian: maksimal dua agent sekaligus, tiap file langsung disimpan, tanpa overriset.
+Setelah riset selesai, baru Tahap 3b (fix/dock-polish, lihat ROADMAP): tanya dulu hasil `where notepad` dan apakah
+penukaran exe 0.1.3 berhasil (mashell.exe.old).
+Cara kerja: baca dari project knowledge; git clone hanya bila perlu dan minta izin Andra. Ikuti AGENTS.md
+(zip + blok PowerShell; perubahan docs saja boleh push ke main; tanpa trailer atribusi).
 ```
