@@ -35,8 +35,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Source: "..\dist\mashell.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Mashell"; Filename: "{app}\mashell.exe"
-Name: "{autodesktop}\Mashell"; Filename: "{app}\mashell.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Mashell"; Filename: "{app}\mashell.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Mashell"; Filename: "{app}\mashell.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Registry]
 ; Autostart opt-in (D27). Penghapusannya diurus di [Code].

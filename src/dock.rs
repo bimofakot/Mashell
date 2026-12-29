@@ -5,7 +5,9 @@
 
 use crate::appcache;
 use crate::config::Pin;
-use crate::dock_model::{ClickAction, DockState, Slot, click_action, pins_match_cache};
+use crate::dock_model::{
+    ClickAction, DockState, Slot, click_action, is_recycle_bin_title, pins_match_cache,
+};
 use crate::handle::hwnd_of;
 use crate::log;
 use crate::win;
@@ -184,7 +186,13 @@ impl Controller {
             match last.get(idx) {
                 Some(slot) => click_action(slot, win::windows_watch::foreground()),
                 None => {
-                    if let Err(code) = win::shell::open(BIN_FOLDER) {
+                    let fg = win::windows_watch::foreground();
+                    let bin_fg = win::windows_watch::list_windows()
+                        .into_iter()
+                        .any(|w| w.hwnd == fg && is_recycle_bin_title(&w.title));
+                    if bin_fg {
+                        win::windows_watch::minimize(fg);
+                    } else if let Err(code) = win::shell::open(BIN_FOLDER) {
                         log::warn(&format!("Recycle Bin gagal dibuka (kode {code})"));
                     }
                     return;
