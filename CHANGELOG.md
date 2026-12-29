@@ -20,6 +20,10 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
+### CI
+- Laporan kegagalan CI kini ditulis otomatis sebagai satu komentar tetap di PR (job `lapor-pr`, `scripts/ci/komentar.py`), diperbarui tiap push
+  dan berubah jadi "CI hijau" setelah lulus, supaya log tidak perlu disalin manual (D38). Log yang memutus pagar kode dinetralkan.
+
 ### Dokumen
 - `docs/riset/`: bahan riset per fitur dengan daftar periksa (belum lengkap, lihat indeksnya).
 

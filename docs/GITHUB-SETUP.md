@@ -8,7 +8,11 @@ GitHub. Centang satu per satu.
 
 - [x] Settings, General, **Features**: Issues aktif. Discussions opsional.
 - [x] Settings, Actions, General, **Workflow permissions**: "Read repository contents" saja
-  (workflow rilis meminta `contents: write` sendiri di berkasnya).
+  (workflow rilis meminta `contents: write` sendiri di berkasnya; job `lapor-pr` di CI meminta `pull-requests: write` sendiri,
+  jadi pengaturan ini TIDAK diubah, D38).
+- [ ] Settings, Actions, General: **Fork pull request workflows** minta persetujuan untuk kontributor luar, dan
+  "Allow GitHub Actions to create and approve pull requests" tetap **mati** (tidak dibutuhkan).
+- [ ] Bila ada pembatasan "Allow select actions": pastikan `actions/download-artifact` (milik GitHub) diizinkan.
 
 ## Halaman depan (kotak About, ikon roda gigi)
 

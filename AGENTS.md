@@ -132,6 +132,23 @@ Isi serah hasil:
 - "Selesai" berarti: `cargo fmt --check`, `cargo clippy --all-targets`, `cargo test` bersih di Linux untuk bagian yang bisa
   dicek, PROGRESS.md dan CHANGELOG.md diperbarui, serta zip, blok PowerShell, dan prompt sesi berikutnya sudah diserahkan.
 
+### 4b. Bila Andra bilang "CI merah" (D38)
+
+Tujuan: langsung ke topik yang sedang dikerjakan, tanpa membaca yang lain. Jangan membuka PR lama yang sudah di-merge, run lama,
+log penuh, atau dokumen. Jangan `git clone`.
+
+1. Tentukan PR aktif: nomor atau cabang dari pesan Andra atau dari "Prompt sesi berikutnya". Bila tidak jelas, ambil PR terbuka saja:
+   `curl -s "https://api.github.com/repos/bimofakot/Mashell/pulls?state=open&per_page=5"` dan cetak hanya `number`, `title`, `head.ref`,
+   `head.sha`. Biasanya satu. Bila lebih dari satu, tanya Andra yang mana.
+2. Ambil komentar laporan CI di PR itu, cetak isinya saja (penanda `<!-- mashell-ci-report -->`, pengirim `github-actions[bot]`):
+   `curl -s "https://api.github.com/repos/bimofakot/Mashell/issues/<N>/comments?per_page=100"`, lalu saring dengan `python3 -c`.
+3. Cocokkan `Commit ujung PR` di komentar dengan `head.sha` PR. Bila beda, laporan usang (push baru atau CI belum selesai): katakan
+   itu ke Andra, jangan menebak dari laporan lama.
+4. Perbaiki hanya yang disebut laporan, dengan membaca file yang disebut error saja (bukan seluruh repo). Perbaikan berupa commit
+   tambahan satu baris di PR yang sama (aturan di atas). Komentar berubah jadi "CI hijau" sendiri setelah lulus.
+5. Bila komentar tidak ada (CI gagal sebelum sempat melapor, PR dari fork/Dependabot, atau API menolak karena batas laju tanpa
+   token): minta Andra menyalin blok "Salin ke agent" dari ringkasan job di halaman Actions (cara lama).
+
 ## 5. Gaya commit
 
 Conventional Commits, bahasa Indonesia, ringkas tapi lengkap. Panjangnya mengikuti besarnya perubahan.

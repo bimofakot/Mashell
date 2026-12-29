@@ -16,6 +16,7 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 - **Alur kerja (29 Des 2026):** sinkronisasi GitHub di project knowledge tidak dipakai lagi (boros limit). Sesi baru mengambil file yang dibutuhkan lewat `curl` dari raw GitHub; `git clone --depth 1` hanya untuk build/uji kode dan setelah izin Andra.
 - **Dokumen disesuaikan (29 Des 2026):** AGENTS.md (tabel pemicu baca, alur curl) dan PANDUAN-ANDRA.md (teks instruksi Project baru, langkah sync dihapus) sudah diperbarui. Andra menempel instruksi baru ke Project di claude.ai.
 - **Riset (keputusan Andra, 29 Des 2026):** `docs/riset/` (13 file + indeks, hasil riset 28 Des) **diabaikan dulu**: jangan dibaca kecuali Andra memintanya, karena terlalu boros limit dan membuat pengerjaan tidak maju. Rujukan fitur yang dipakai sekarang: `docs/RISET-FITUR.md` (bagian yang relevan saja). Riset lanjutan nanti: satu file per sesi, setelah Andra memberi izin.
+- **CI lapor ke PR (29 Des 2026, D38):** `lapor-pr` di `ci.yml` + `scripts/ci/komentar.py`, disiapkan di branch `ci/laporan-pr`, menunggu Andra menerapkan, push, dan memastikan komentar muncul di PR (uji nyata: sengaja buat satu langkah merah). Tata cara "CI merah": AGENTS.md bagian 4b.
 
 ## Langkah berikutnya
 
@@ -47,6 +48,7 @@ Tanya Andra dulu dua hal: hasil `where notepad` (pin Notepad gagal) dan apakah p
 Tugas: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang ikon = minimize, rilis PATCH 0.1.4.
 Rujukan fitur: docs/RISET-FITUR.md, bagian yang relevan saja. JANGAN baca docs/riset/ (diabaikan sampai Andra
 memintanya; riset lanjutan hanya satu file per sesi dan setelah izin Andra).
+Bila Andra bilang "CI merah": ikuti AGENTS.md bagian 4b (PR aktif saja, komentar laporan CI saja).
 Cara kerja: tanpa project knowledge. Ambil file yang dibutuhkan lewat curl dari
 https://raw.githubusercontent.com/bimofakot/Mashell/main/<path>. Baca AGENTS.md dan docs/PROGRESS.md; dokumen lain
 sesuai tabel pemicu di AGENTS.md. git clone --depth 1 hanya untuk build/uji kode dan minta izin Andra dulu. Ikuti AGENTS.md (zip + blok PowerShell;
