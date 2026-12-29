@@ -40,10 +40,6 @@ pub fn default_pins() -> Vec<Pin> {
             name: "Command Prompt".into(),
             target: "cmd.exe".into(),
         },
-        Pin {
-            name: "Notepad".into(),
-            target: "notepad.exe".into(),
-        },
     ]
 }
 
@@ -297,7 +293,6 @@ target = "C:\\Program Files\\Google\\chrome.exe"  # path
         let dir = std::env::temp_dir().join(format!("mashell-pin-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("cmd.exe"), b"x").unwrap();
-        std::fs::write(dir.join("notepad.cmd"), b"x").unwrap();
         let left = available_pins(default_pins(), std::slice::from_ref(&dir));
         let names: Vec<_> = left.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["Command Prompt"]);

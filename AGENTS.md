@@ -67,6 +67,7 @@ Awal sesi:
 Selama sesi:
 - Kerja bertahap, kecil, dan bisa diuji. Berikan perintah persis untuk menjalankan dan apa yang harus terlihat.
 - Karena akun bisa kena limit kapan saja, selesaikan satu potongan utuh dulu sebelum mulai potongan lain.
+- Setiap background task (terminal/proses yang dijalankan di latar belakang) wajib segera dimatikan/dihentikan setelah selesai agar tidak membebani RAM.
 
 Akhir sesi (atau saat curiga hampir kena limit):
 1. Perbarui `docs/PROGRESS.md` (status, langkah berikutnya, yang perlu diuji Andra, dan blok "Prompt sesi berikutnya") dan
@@ -79,7 +80,11 @@ Akhir sesi (atau saat curiga hampir kena limit):
 
 ### 4a. Cara menyerahkan hasil dan alur git
 
-Agent bekerja di sandbox dan TIDAK push ke GitHub. Andra yang menerapkan, menguji di Windows, push, dan merge.
+Ada dua mode kerja:
+- **Mode sandbox**: agent bekerja di sandbox (ambil file lewat `curl`, `git clone` hanya bila perlu dan disetujui) dan menyerahkan zip `mashell-<topik>.zip`.
+- **Mode workspace lokal**: agent mengedit file langsung di branch baru di workspace lokal (tanpa `curl`, `git clone`, atau zip).
+
+Pada kedua mode, agent TIDAK push ke GitHub tanpa persetujuan Andra. Andra yang menerapkan (di mode sandbox), menguji di Windows, push, dan merge.
 
 Satu topik = satu branch = satu PR, di-squash merge ke `main`.
 

@@ -4,7 +4,7 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 ## Status sekarang
 
-- Versi **0.1.4** sudah rilis. **Tahap 3.5 (installer, uninstaller, pembaruan) selesai** dan lulus uji Andra 29 Des 2026:
+- Versi **0.1.5** sudah rilis. **Tahap 3.5 (installer, uninstaller, pembaruan) selesai** dan lulus uji Andra 29 Des 2026:
   pasang ulang dan uninstall saat Mashell aktif tidak menyisakan ruang appbar; pembaruan versi terpasang (0.1.3 lokal ke 0.1.4) mulus.
 - **Tahap 3 (dock) selesai secara fungsi.** Temuan uji dan permintaan fitur Andra dicatat di `ROADMAP.md` (Tahap 3b sampai 3e, 4, 5),
   `DECISIONS.md` (D36, D37, Q17 sampai Q24), dan riset di `RISET-FITUR.md`.
@@ -21,8 +21,9 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 
-3. PR `fix/dock-polish` (0.1.5): pin bawaan tak ditemukan disembunyikan (terbukti: `notepad.exe` tidak ada di PC Andra, hanya
-   `notepad.cmd`), kode ShellExecuteW di log, klik ulang = minimize. Menunggu CI hijau dan uji Windows.
+3. PR `fix/dock-v015-bugs` (0.1.6): Recycle Bin ikut minimize saat diklik ulang, `notepad.exe` dihapus dari pin bawaan
+   (`config.toml` di `%LOCALAPPDATA%\Mashell\` belum ada sehingga bawaannya File Explorer dan Command Prompt),
+   `WorkingDir` pada shortcut installer dan log kegagalan `SetWindowPos` appbar. Menunggu uji manual, push, dan CI hijau.
 4. Spike AUMID (`--debug-windows` mencetak AUMID), lalu pemisahan PWA (Q18).
 5. 3c klik kanan dan manajemen pin (butuh Q17), 3d auto-hide (Q19), 3e realtime dan ketahanan (Q20, D37).
 6. Tahap 4: launcher, menu profil, Pengaturan (Q21 sampai Q23). Tahap 5: sisa pemakaian harian.
@@ -43,9 +44,8 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan Mashell: PR fix/dock-polish (0.1.5) sudah diserahkan; cek hasil CI dan uji Andra. Bila lulus dan di-merge,
-lanjut spike AUMID (--debug-windows mencetak AUMID) untuk pemisahan PWA (Q18), PR terpisah.
-Clone cukup sekali per sandbox, selanjutnya git fetch + reset (minta izin Andra sebelum clone pertama). JANGAN baca docs/riset/.
-"CI merah": AGENTS.md bagian 4b. Cara kerja: curl raw GitHub, AGENTS.md dan docs/PROGRESS.md dulu; zip + blok PowerShell,
-tanpa trailer atribusi.
+Lanjutkan Mashell: PR fix/dock-v015-bugs (0.1.6) sudah diserahkan; cek hasil uji manual Andra dan status CI. Bila lulus dan di-merge,
+lanjut spike AUMID (--debug-windows mencetak AUMID) untuk pemisahan PWA (Q18) di branch/PR terpisah (feat/debug-aumid).
+JANGAN baca docs/riset/. Baca AGENTS.md dan docs/PROGRESS.md dulu; di workspace lokal edit langsung di branch baru tanpa zip.
+Matikan semua background task setelah selesai. "CI merah": AGENTS.md bagian 4b. Tanpa trailer atribusi AI di pesan commit.
 ```

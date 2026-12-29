@@ -57,7 +57,7 @@ pub fn register_top(h: isize, height: i32) -> Option<Rect> {
         SHAppBarMessage(ABM_SETPOS, &mut abd);
 
         let r = abd.rc;
-        let _ = SetWindowPos(
+        if let Err(e) = SetWindowPos(
             hwnd(h),
             Some(HWND_TOPMOST),
             r.left,
@@ -65,7 +65,9 @@ pub fn register_top(h: isize, height: i32) -> Option<Rect> {
             r.right - r.left,
             r.bottom - r.top,
             SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
-        );
+        ) {
+            crate::log::warn(&format!("appbar SetWindowPos gagal: {e}"));
+        }
         Some(Rect {
             left: r.left,
             top: r.top,

@@ -156,6 +156,12 @@ impl DockState {
     }
 }
 
+/// Apakah judul jendela merujuk ke folder Recycle Bin (bahasa Inggris atau Indonesia).
+pub fn is_recycle_bin_title(title: &str) -> bool {
+    let t = title.trim().to_ascii_lowercase();
+    t == "recycle bin" || t == "keranjang sampah"
+}
+
 /// Apakah isi `pins.cache` memang dibuat dari daftar pin saat ini (nama dan target sama, urutan sama).
 pub fn pins_match_cache(cached: &[AppRaw], pins: &[Pin]) -> bool {
     cached.len() == pins.len()
@@ -394,5 +400,14 @@ mod tests {
         let full = file.to_string_lossy().into_owned();
         assert_eq!(resolve_target(&full, &[]), Some(file));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn deteksi_judul_recycle_bin() {
+        assert!(is_recycle_bin_title("Recycle Bin"));
+        assert!(is_recycle_bin_title("  recycle bin  "));
+        assert!(is_recycle_bin_title("Keranjang Sampah"));
+        assert!(!is_recycle_bin_title("Documents"));
+        assert!(!is_recycle_bin_title("Recycle Bin - Notes"));
     }
 }
