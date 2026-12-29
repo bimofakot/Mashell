@@ -2,14 +2,19 @@
 
 use std::ffi::c_void;
 use std::iter::once;
-use windows::Win32::Foundation::{HWND, POINT};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::Shell::{
-    SHEmptyRecycleBinW, SHQUERYRBINFO, SHQueryRecycleBinW, ShellExecuteW,
+    CSIDL_BITBUCKET, SHCNE_CREATE, SHCNE_DELETE, SHCNE_RENAMEITEM, SHCNE_RMDIR, SHCNE_UPDATEITEM,
+    SHCNRF_InterruptLevel, SHCNRF_ShellLevel, SHChangeNotifyDeregister, SHChangeNotifyEntry,
+    SHChangeNotifyRegister, SHEmptyRecycleBinW, SHGetFolderLocation, SHQUERYRBINFO,
+    SHQueryRecycleBinW, ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, MF_GRAYED, MF_SEPARATOR, MF_STRING,
-    SW_SHOWNORMAL, SetForegroundWindow, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_NONOTIFY,
-    TPM_RETURNCMD, TrackPopupMenu,
+    AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
+    DispatchMessageW, GetCursorPos, GetMessageW, HWND_MESSAGE, MF_GRAYED, MF_SEPARATOR, MF_STRING,
+    MSG, PostMessageW, RegisterClassW, SW_SHOWNORMAL, SetForegroundWindow, TPM_BOTTOMALIGN,
+    TPM_LEFTALIGN, TPM_NONOTIFY, TPM_RETURNCMD, TrackPopupMenu, TranslateMessage, WINDOW_EX_STYLE,
+    WM_APP, WM_CLOSE, WM_DESTROY, WNDCLASSW, WS_OVERLAPPED,
 };
 use windows::core::{PCWSTR, w};
 
@@ -102,6 +107,134 @@ pub fn empty_recycle_bin(owner_hwnd: isize) {
     // SAFETY: `h` adalah HWND jendela dock; path null berarti semua drive; flag 0 menampilkan dialog konfirmasi.
     unsafe {
         let _ = SHEmptyRecycleBinW(Some(h), PCWSTR::null(), 0);
+    }
+}
+
+const WM_RECYCLE_BIN_CHANGED: u32 = WM_APP + 20;
+static BIN_WATCH_HWND: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+static BIN_CHANGE_CB: std::sync::Mutex<Option<Box<dyn Fn() + Send + 'static>>> =
+    std::sync::Mutex::new(None);
+
+unsafe extern "system" fn bin_wnd_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    match msg {
+        WM_RECYCLE_BIN_CHANGED => {
+            if let Ok(guard) = BIN_CHANGE_CB.lock()
+                && let Some(cb) = guard.as_ref()
+            {
+                cb();
+            }
+            LRESULT(0)
+        }
+        WM_CLOSE => {
+            // SAFETY: `hwnd` adalah jendela pesan milik thread ini.
+            unsafe {
+                let _ = DestroyWindow(hwnd);
+            }
+            LRESULT(0)
+        }
+        WM_DESTROY => LRESULT(0),
+        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    }
+}
+
+/// Mulai memantau perubahan Recycle Bin secara realtime lewat `SHChangeNotifyRegister` (Q20 / D48)
+/// pada jendela pesan tersembunyi di thread latar belakang.
+pub fn start_recycle_bin_watch(on_change: impl Fn() + Send + 'static) -> bool {
+    if BIN_WATCH_HWND.load(std::sync::atomic::Ordering::SeqCst) != 0 {
+        return true;
+    }
+    if let Ok(mut guard) = BIN_CHANGE_CB.lock() {
+        *guard = Some(Box::new(on_change));
+    }
+    let spawned = std::thread::Builder::new()
+        .name("mashell-bin-watch".into())
+        .spawn(|| {
+            // SAFETY: membuat jendela message-only lokal dan mendaftarkan notifikasi Recycle Bin.
+            unsafe {
+                let class_name = w!("MashellBinWatch");
+                let wc = WNDCLASSW {
+                    lpfnWndProc: Some(bin_wnd_proc),
+                    lpszClassName: class_name,
+                    ..Default::default()
+                };
+                let _ = RegisterClassW(&wc);
+                let Ok(hwnd) = CreateWindowExW(
+                    WINDOW_EX_STYLE(0),
+                    class_name,
+                    PCWSTR::null(),
+                    WS_OVERLAPPED,
+                    0,
+                    0,
+                    0,
+                    0,
+                    Some(HWND_MESSAGE),
+                    None,
+                    None,
+                    None,
+                ) else {
+                    crate::log::warn("gagal membuat jendela pantau Recycle Bin");
+                    return;
+                };
+                BIN_WATCH_HWND.store(hwnd.0 as isize, std::sync::atomic::Ordering::SeqCst);
+
+                let reg_id =
+                    if let Ok(pidl) = SHGetFolderLocation(None, CSIDL_BITBUCKET as i32, None, 0) {
+                        let entry = SHChangeNotifyEntry {
+                            pidl,
+                            fRecursive: true.into(),
+                        };
+                        SHChangeNotifyRegister(
+                            hwnd,
+                            SHCNRF_ShellLevel | SHCNRF_InterruptLevel,
+                            (SHCNE_CREATE
+                                | SHCNE_DELETE
+                                | SHCNE_RMDIR
+                                | SHCNE_RENAMEITEM
+                                | SHCNE_UPDATEITEM)
+                                .0 as i32,
+                            WM_RECYCLE_BIN_CHANGED,
+                            1,
+                            &entry,
+                        )
+                    } else {
+                        0
+                    };
+
+                let mut msg = MSG::default();
+                while GetMessageW(&mut msg, Some(hwnd), 0, 0).as_bool() {
+                    if msg.message == WM_CLOSE {
+                        let _ = DestroyWindow(hwnd);
+                        break;
+                    }
+                    let _ = TranslateMessage(&msg);
+                    DispatchMessageW(&msg);
+                }
+
+                if reg_id != 0 {
+                    let _ = SHChangeNotifyDeregister(reg_id);
+                }
+                BIN_WATCH_HWND.store(0, std::sync::atomic::Ordering::SeqCst);
+            }
+        });
+    spawned.is_ok()
+}
+
+/// Hentikan pemantauan Recycle Bin realtime.
+pub fn stop_recycle_bin_watch() {
+    let h = BIN_WATCH_HWND.swap(0, std::sync::atomic::Ordering::SeqCst);
+    if h != 0 {
+        // SAFETY: `h` adalah HWND jendela pesan pantau milik proses ini.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(h as *mut c_void)), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+    }
+    if let Ok(mut guard) = BIN_CHANGE_CB.lock() {
+        *guard = None;
     }
 }
 

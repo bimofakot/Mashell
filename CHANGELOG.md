@@ -20,11 +20,21 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
+Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+
+## [0.1.7] - 2026-12-30
+
 ### Ditambahkan
 - Mode `--debug-windows` kini ikut mencetak AUMID (`PKEY_AppUserModel_ID`) setiap jendela untuk spike pemisahan PWA (Q18).
 - Pemisahan slot dock untuk PWA berbasis Chromium berdasarkan kombinasi `exe` + `AppUserModelID` secara dinamis (`._crx_`), dengan nama/huruf awal sementara dari judul jendela (Q18).
+- Menu klik kanan native Win32 di dock (`Buka jendela baru`, `Pin ke dock` / `Unpin dari dock`, `Tutup jendela`, `Buka Recycle Bin`, `Kosongkan Recycle Bin`) dengan penyimpanan pin di `%APPDATA%\Mashell\pins.toml` (Tahap 3c, D45 / Q17).
+- Smart auto-hide (intellihide) sebagai mode bawaan dock (`dock_mode` di `config.toml`: `intellihide`, `always`, `auto_hide`) dan opsi `topbar_hide_fullscreen` (Tahap 3d, D47 / Q19).
+- Pemantauan Recycle Bin realtime lewat `SHChangeNotifyRegister` pada jendela pesan tersembunyi + polling cadangan 60 detik (Tahap 3e, D48 / Q20).
+- Pemisahan pelacakan jendela Recycle Bin dari File Explorer di dock sehingga indikator aktif/penghitung menyala di ikon Recycle Bin sendiri (Q20 / D48).
 
-Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+### Diperbaiki
+- Pembukaan dan pin PWA memakai shortcut `.lnk` dari `apps.cache` serta fallback ikon dari `apps.cache`.
+- Gerbang `ci-ok` di `ci.yml` menganggap status `cancelled` akibat pembatalan otomatis push baru aman (D46).
 
 ## [0.1.6] - 2026-12-29
 

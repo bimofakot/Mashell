@@ -23,6 +23,13 @@ pub mod window {
         false
     }
     pub fn bring_to_front(_hwnd: isize) {}
+    pub fn cursor_pos() -> Option<(i32, i32)> {
+        None
+    }
+    pub fn window_rect(_hwnd: isize) -> Option<(i32, i32, i32, i32)> {
+        None
+    }
+    pub fn set_visible(_hwnd: isize, _visible: bool) {}
 }
 
 pub mod instance {
@@ -50,6 +57,10 @@ pub mod shell {
         None
     }
     pub fn empty_recycle_bin(_owner_hwnd: isize) {}
+    pub fn start_recycle_bin_watch(_on_change: impl Fn() + Send + 'static) -> bool {
+        false
+    }
+    pub fn stop_recycle_bin_watch() {}
     pub fn spawn_self_hidden(_arg: &str) -> Option<std::process::Child> {
         None
     }

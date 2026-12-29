@@ -7,10 +7,59 @@
 //!   (yang berubah tiap fokus pindah).
 
 use crate::appcache::AppRaw;
-use crate::config::Pin;
+use crate::config::{DockMode, Pin};
 use crate::win::window_filter::pin_matches;
 use crate::win::windows_watch::AppWindow;
 use std::path::{Path, PathBuf};
+
+/// Persegi panjang layar dalam piksel fisik.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ScreenRect {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+/// Apakah dua persegi panjang saling tumpang tindih.
+pub fn rects_overlap(a: ScreenRect, b: ScreenRect) -> bool {
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+}
+
+/// Keputusan apakah dock perlu disembunyikan (D47 / Q19).
+pub fn should_hide_dock(
+    mode: DockMode,
+    dock_rect: ScreenRect,
+    window_rects: &[ScreenRect],
+    fullscreen_active: bool,
+    cursor_at_edge: bool,
+) -> bool {
+    if cursor_at_edge {
+        return false;
+    }
+    match mode {
+        DockMode::Always => false,
+        DockMode::AutoHide => true,
+        DockMode::Intellihide => {
+            fullscreen_active || window_rects.iter().any(|&r| rects_overlap(dock_rect, r))
+        }
+    }
+}
+
+/// Pisahkan jendela Recycle Bin dari daftar jendela aplikasi lain (Q20 / D48),
+/// supaya ikon Recycle Bin melacak status aktifnya sendiri dan tidak dihitung sebagai File Explorer.
+pub fn partition_recycle_bin(windows: &[AppWindow]) -> (Vec<AppWindow>, Vec<isize>) {
+    let mut others = Vec::with_capacity(windows.len());
+    let mut bin_hwnds = Vec::new();
+    for w in windows {
+        if is_recycle_bin_title(&w.title) {
+            bin_hwnds.push(w.hwnd);
+        } else {
+            others.push(w.clone());
+        }
+    }
+    (others, bin_hwnds)
+}
 
 /// Satu ikon di dock.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -461,6 +510,83 @@ mod tests {
         assert!(is_recycle_bin_title("Keranjang Sampah"));
         assert!(!is_recycle_bin_title("Documents"));
         assert!(!is_recycle_bin_title("Recycle Bin - Notes"));
+    }
+
+    #[test]
+    fn should_hide_dock_semua_mode() {
+        let dock = ScreenRect {
+            left: 500,
+            top: 1000,
+            right: 900,
+            bottom: 1072,
+        };
+        let overlap = ScreenRect {
+            left: 400,
+            top: 200,
+            right: 1000,
+            bottom: 1050,
+        };
+        let apart = ScreenRect {
+            left: 0,
+            top: 0,
+            right: 400,
+            bottom: 500,
+        };
+        assert!(!should_hide_dock(
+            DockMode::Always,
+            dock,
+            &[overlap],
+            true,
+            false
+        ));
+        assert!(should_hide_dock(
+            DockMode::AutoHide,
+            dock,
+            &[],
+            false,
+            false
+        ));
+        assert!(!should_hide_dock(DockMode::AutoHide, dock, &[], true, true));
+        assert!(!should_hide_dock(
+            DockMode::Intellihide,
+            dock,
+            &[apart],
+            false,
+            false
+        ));
+        assert!(should_hide_dock(
+            DockMode::Intellihide,
+            dock,
+            &[overlap],
+            false,
+            false
+        ));
+        assert!(should_hide_dock(
+            DockMode::Intellihide,
+            dock,
+            &[],
+            true,
+            false
+        ));
+        assert!(!should_hide_dock(
+            DockMode::Intellihide,
+            dock,
+            &[overlap],
+            true,
+            true
+        ));
+    }
+
+    #[test]
+    fn recycle_bin_dipisahkan_dari_file_explorer() {
+        let w = [
+            win_aumid(1, "Documents", r"C:\Windows\explorer.exe", ""),
+            win_aumid(2, "Recycle Bin", r"C:\Windows\explorer.exe", ""),
+        ];
+        let (others, bins) = partition_recycle_bin(&w);
+        assert_eq!(others.len(), 1);
+        assert_eq!(others[0].hwnd, 1);
+        assert_eq!(bins, vec![2]);
     }
 
     #[test]

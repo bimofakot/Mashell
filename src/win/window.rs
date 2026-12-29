@@ -1,11 +1,12 @@
 //! Utilitas jendela: gaya tool window, layar, fokus.
 
 use std::ffi::c_void;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW, SM_CXSCREEN,
-    SM_CYSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
+    GWL_EXSTYLE, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW,
+    GetWindowRect, IsIconic, SM_CXSCREEN, SM_CYSCREEN, SW_HIDE, SW_SHOWNOACTIVATE,
+    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetForegroundWindow,
+    SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW,
 };
 
@@ -64,5 +65,36 @@ pub fn bring_to_front(h: isize) {
     // SAFETY: `h` milik proses ini. Hasil diabaikan, Windows boleh menolak.
     unsafe {
         let _ = SetForegroundWindow(hwnd(h));
+    }
+}
+
+/// Posisi kursor mouse saat ini dalam piksel fisik.
+pub fn cursor_pos() -> Option<(i32, i32)> {
+    let mut pt = POINT::default();
+    // SAFETY: `pt` lokal dan valid selama panggilan.
+    unsafe { GetCursorPos(&mut pt) }.ok()?;
+    Some((pt.x, pt.y))
+}
+
+/// Persegi panjang jendela `(left, top, right, bottom)` dalam piksel fisik.
+/// Mengembalikan `None` bila gagal atau jendela sedang diminimalkan.
+pub fn window_rect(h: isize) -> Option<(i32, i32, i32, i32)> {
+    let w = hwnd(h);
+    // SAFETY: `r` lokal dan valid selama panggilan.
+    unsafe {
+        if IsIconic(w).as_bool() {
+            return None;
+        }
+        let mut r = RECT::default();
+        GetWindowRect(w, &mut r).ok()?;
+        Some((r.left, r.top, r.right, r.bottom))
+    }
+}
+
+/// Tampilkan atau sembunyikan jendela tanpa merebut fokus.
+pub fn set_visible(h: isize, visible: bool) {
+    // SAFETY: `h` milik proses ini.
+    unsafe {
+        let _ = ShowWindow(hwnd(h), if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
     }
 }

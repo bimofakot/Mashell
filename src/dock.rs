@@ -4,9 +4,10 @@
 //! Ikon Recycle Bin di ujung kanan (kosong/isi, klik membuka folder).
 
 use crate::appcache;
-use crate::config::{self, Pin};
+use crate::config::{self, DockMode, Pin};
 use crate::dock_model::{
-    ClickAction, DockState, Slot, click_action, is_recycle_bin_title, pins_match_cache,
+    ClickAction, DockState, ScreenRect, Slot, click_action, partition_recycle_bin,
+    pins_match_cache, should_hide_dock,
 };
 use crate::handle::hwnd_of;
 use crate::log;
@@ -31,8 +32,12 @@ const MARGIN_BOTTOM: f32 = 8.0;
 /// sekian milidetik kemudian, peristiwa berikutnya di rentang itu tidak menjadwalkan lagi, jadi
 /// pembaruan tidak tertunda terus walau ada jendela yang sering berganti judul.
 const DEBOUNCE: Duration = Duration::from_millis(120);
-/// Recycle Bin tidak punya pemberitahuan murah, jadi isinya ditanyakan berkala (jarang).
-const BIN_POLL: Duration = Duration::from_secs(10);
+/// Polling cadangan lambat untuk Recycle Bin (pemberitahuan realtime lewat `SHChangeNotifyRegister`).
+const BIN_POLL_BACKUP: Duration = Duration::from_secs(60);
+/// Jarak tepi bawah layar (piksel fisik) untuk memunculkan kembali dock yang sedang tersembunyi.
+const EDGE_TRIGGER_PX: i32 = 4;
+/// Interval cek kursor di tepi bawah layar saat auto-hide / intellihide aktif.
+const EDGE_POLL: Duration = Duration::from_millis(200);
 /// Folder Recycle Bin untuk ShellExecute.
 const BIN_FOLDER: &str = "shell:RecycleBinFolder";
 
@@ -45,6 +50,10 @@ struct Controller {
     app_entries: RefCell<Vec<(String, String, Image)>>,
     state: RefCell<DockState>,
     last: RefCell<Vec<Slot>>,
+    /// HWND jendela Recycle Bin yang sedang terbuka (dipisah dari File Explorer, Q20 / D48).
+    bin_hwnds: RefCell<Vec<isize>>,
+    /// Apakah salah satu jendela Recycle Bin sedang di latar depan.
+    bin_active: Cell<bool>,
     model: Rc<VecModel<DockItem>>,
     refresh_timer: Timer,
     pending: Cell<bool>,
@@ -52,6 +61,14 @@ struct Controller {
     /// Recycle Bin ada isinya (terakhir ditanyakan).
     bin_full: Cell<bool>,
     bin_timer: Timer,
+    /// Mode visibilitas dock (D47 / Q19).
+    dock_mode: DockMode,
+    /// Posisi dock normal di layar (piksel fisik) untuk deteksi tumpang tindih intellihide.
+    dock_rect: Cell<ScreenRect>,
+    /// Apakah dock saat ini disembunyikan.
+    dock_hidden: Cell<bool>,
+    /// Timer ringan cek kursor tepi bawah layar saat dock bisa bersembunyi.
+    edge_timer: Timer,
 }
 
 thread_local! {
@@ -72,6 +89,7 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
     let ui = Dock::new()?;
     let model = Rc::new(VecModel::<DockItem>::default());
     ui.set_items(ModelRc::from(model.clone()));
+    let dock_mode = config::load_dock_mode();
     let c = Rc::new(Controller {
         ui,
         pins: RefCell::new(pins),
@@ -79,12 +97,18 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
         app_entries: RefCell::new(Vec::new()),
         state: RefCell::new(DockState::default()),
         last: RefCell::new(Vec::new()),
+        bin_hwnds: RefCell::new(Vec::new()),
+        bin_active: Cell::new(false),
         model,
         refresh_timer: Timer::default(),
         pending: Cell::new(false),
         setup_timer: Timer::default(),
         bin_full: Cell::new(false),
         bin_timer: Timer::default(),
+        dock_mode,
+        dock_rect: Cell::new(ScreenRect::default()),
+        dock_hidden: Cell::new(false),
+        edge_timer: Timer::default(),
     });
     c.ui.on_item_clicked(|i| {
         if let Some(c) = current() {
@@ -99,11 +123,25 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
     c.load_icons();
     c.refresh();
     c.refresh_bin();
-    c.bin_timer.start(TimerMode::Repeated, BIN_POLL, || {
+    c.bin_timer.start(TimerMode::Repeated, BIN_POLL_BACKUP, || {
         if let Some(c) = current() {
             c.refresh_bin();
         }
     });
+    let bin_watch_ok = win::shell::start_recycle_bin_watch(|| {
+        let _ = slint::invoke_from_event_loop(|| {
+            if let Some(c) = current() {
+                c.refresh_bin();
+            }
+        });
+    });
+    if dock_mode != DockMode::Always {
+        c.edge_timer.start(TimerMode::Repeated, EDGE_POLL, || {
+            if let Some(c) = current() {
+                c.update_visibility();
+            }
+        });
+    }
     c.place();
     c.ui.show()?;
     c.finish_window_setup();
@@ -114,7 +152,9 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
             c.schedule();
         }
     });
-    log::info(&format!("dock tampil, hook jendela terpasang: {hooks}"));
+    log::info(&format!(
+        "dock tampil (mode={dock_mode:?}), hook jendela: {hooks}, pantau Recycle Bin realtime: {bin_watch_ok}"
+    ));
     Ok(())
 }
 
@@ -127,8 +167,9 @@ pub fn reload_icons() {
     }
 }
 
-/// Lepas hook jendela. Dipanggil sekali setelah event loop selesai.
+/// Lepas hook jendela dan pemantau Recycle Bin. Dipanggil sekali setelah event loop selesai.
 pub fn shutdown() {
+    win::shell::stop_recycle_bin_watch();
     win::windows_watch::stop();
 }
 
@@ -226,15 +267,64 @@ impl Controller {
         self.pending.set(false);
         let windows = win::windows_watch::list_windows();
         let fg = win::windows_watch::foreground();
+        let (non_bin, bin_hwnds) = partition_recycle_bin(&windows);
+        let bin_active = bin_hwnds.contains(&fg);
         let slots = self
             .state
             .borrow_mut()
-            .compute(&self.pins.borrow(), &windows, fg);
-        if *self.last.borrow() == slots {
+            .compute(&self.pins.borrow(), &non_bin, fg);
+        let bin_changed =
+            *self.bin_hwnds.borrow() != bin_hwnds || self.bin_active.get() != bin_active;
+        if *self.last.borrow() != slots || bin_changed {
+            *self.bin_hwnds.borrow_mut() = bin_hwnds;
+            self.bin_active.set(bin_active);
+            self.apply(&slots);
+            *self.last.borrow_mut() = slots;
+        }
+        self.update_visibility_with(&non_bin, fg);
+    }
+
+    fn update_visibility(&self) {
+        let windows = win::windows_watch::list_windows();
+        let fg = win::windows_watch::foreground();
+        self.update_visibility_with(&windows, fg);
+    }
+
+    fn update_visibility_with(&self, windows: &[win::windows_watch::AppWindow], fg: isize) {
+        if self.dock_mode == DockMode::Always {
             return;
         }
-        self.apply(&slots);
-        *self.last.borrow_mut() = slots;
+        let Some(h) = hwnd_of(self.ui.window()) else {
+            return;
+        };
+        let (sw, sh) = win::window::screen_size();
+        let cursor_at_edge =
+            win::window::cursor_pos().is_some_and(|(_, y)| y >= sh.saturating_sub(EDGE_TRIGGER_PX));
+        let fullscreen = fg != 0
+            && fg != h
+            && win::window::window_rect(fg)
+                .is_some_and(|(l, t, r, b)| l <= 0 && t <= 0 && r >= sw && b >= sh);
+        let win_rects: Vec<ScreenRect> = windows
+            .iter()
+            .filter_map(|w| {
+                win::window::window_rect(w.hwnd).map(|(left, top, right, bottom)| ScreenRect {
+                    left,
+                    top,
+                    right,
+                    bottom,
+                })
+            })
+            .collect();
+        let hide = should_hide_dock(
+            self.dock_mode,
+            self.dock_rect.get(),
+            &win_rects,
+            fullscreen,
+            cursor_at_edge,
+        );
+        if self.dock_hidden.replace(hide) != hide {
+            win::window::set_visible(h, !hide);
+        }
     }
 
     fn save_and_refresh(&self) {
@@ -270,11 +360,21 @@ impl Controller {
                 Some(slot) => click_action(slot, win::windows_watch::foreground()),
                 None => {
                     let fg = win::windows_watch::foreground();
-                    let bin_fg = win::windows_watch::list_windows()
-                        .into_iter()
-                        .any(|w| w.hwnd == fg && is_recycle_bin_title(&w.title));
-                    if bin_fg {
-                        win::windows_watch::minimize(fg);
+                    let bin_hwnds = self.bin_hwnds.borrow().clone();
+                    if !bin_hwnds.is_empty() {
+                        let bin_slot = Slot {
+                            pin: None,
+                            name: "Recycle Bin".into(),
+                            target: BIN_FOLDER.into(),
+                            count: bin_hwnds.len(),
+                            active: bin_hwnds.contains(&fg),
+                            hwnds: bin_hwnds,
+                        };
+                        match click_action(&bin_slot, fg) {
+                            ClickAction::Activate(h) => win::windows_watch::activate(h),
+                            ClickAction::Minimize(h) => win::windows_watch::minimize(h),
+                            _ => {}
+                        }
                     } else if let Err(code) = win::shell::open(BIN_FOLDER) {
                         log::warn(&format!("Recycle Bin gagal dibuka (kode {code})"));
                     }
@@ -421,14 +521,15 @@ impl Controller {
             })
             .collect();
         let mut items = items;
+        let bin_count = self.bin_hwnds.borrow().len();
         items.push(DockItem {
             name: "Recycle Bin".into(),
             has_icon: false,
             icon: Image::default(),
             letter: "".into(),
-            count: 0,
-            running: false,
-            active: false,
+            count: i32::try_from(bin_count).unwrap_or(i32::MAX),
+            running: bin_count > 0,
+            active: self.bin_active.get(),
             is_bin: true,
             bin_full: self.bin_full.get(),
         });
@@ -452,7 +553,15 @@ impl Controller {
         let pw = (w * scale).round() as i32;
         let ph = (DOCK_H * scale).round() as i32;
         let margin = (MARGIN_BOTTOM * scale).round() as i32;
-        win.set_position(PhysicalPosition::new((sw - pw) / 2, sh - ph - margin));
+        let x = (sw - pw) / 2;
+        let y = sh - ph - margin;
+        self.dock_rect.set(ScreenRect {
+            left: x,
+            top: y,
+            right: x + pw,
+            bottom: y + ph,
+        });
+        win.set_position(PhysicalPosition::new(x, y));
     }
 
     /// HWND baru ada setelah jendela asli dibuat. Cari berulang (maksimal ~3 detik), lalu sembunyikan

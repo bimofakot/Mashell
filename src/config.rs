@@ -268,6 +268,84 @@ pub fn load_pins() -> Vec<Pin> {
     }
 }
 
+/// Mode visibilitas dock (D47 / Q19).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DockMode {
+    /// Selalu tampil di bawah layar.
+    Always,
+    /// Smart auto-hide (intellihide): sembunyi bila ada jendela menutupi dock atau layar penuh.
+    #[default]
+    Intellihide,
+    /// Selalu sembunyi, muncul saat kursor diarahkan ke tepi bawah layar.
+    AutoHide,
+}
+
+/// Baca `dock_mode` dari bagian atas `config.toml`. Bawaan: `intellihide` (D47).
+pub fn load_dock_mode() -> DockMode {
+    let Some(path) = config_path() else {
+        return DockMode::default();
+    };
+    std::fs::read_to_string(path)
+        .map(|t| parse_dock_mode(&t))
+        .unwrap_or_default()
+}
+
+pub fn parse_dock_mode(text: &str) -> DockMode {
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') {
+            break;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if key.trim() == "dock_mode" {
+            let v = value
+                .split('#')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .trim_matches('"')
+                .trim_matches('\'')
+                .to_ascii_lowercase();
+            return match v.as_str() {
+                "always" => DockMode::Always,
+                "auto_hide" | "autohide" | "auto-hide" => DockMode::AutoHide,
+                "intellihide" | "smart" => DockMode::Intellihide,
+                _ => DockMode::default(),
+            };
+        }
+    }
+    DockMode::default()
+}
+
+/// Apakah topbar otomatis sembunyi saat aplikasi layar penuh aktif (D47 / Q19). Bawaan: `true`.
+pub fn load_topbar_hide_fullscreen() -> bool {
+    let Some(path) = config_path() else {
+        return true;
+    };
+    std::fs::read_to_string(path)
+        .map(|t| parse_topbar_hide_fullscreen(&t))
+        .unwrap_or(true)
+}
+
+pub fn parse_topbar_hide_fullscreen(text: &str) -> bool {
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') {
+            break;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if key.trim() == "topbar_hide_fullscreen" {
+            let v = value.split('#').next().unwrap_or("").trim();
+            return v != "false";
+        }
+    }
+    true
+}
+
 /// Apakah cek pembaruan aktif (D35). Bawaan aktif; matikan dengan `check_updates = false` di bagian
 /// paling atas `config.toml` (sebelum tabel `[[pin]]` pertama).
 pub fn load_check_updates() -> bool {
@@ -396,6 +474,31 @@ fn parse_string(v: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn dock_mode_dan_topbar_fullscreen_default_dan_parse() {
+        assert_eq!(parse_dock_mode(""), DockMode::Intellihide);
+        assert_eq!(parse_dock_mode("dock_mode = \"always\""), DockMode::Always);
+        assert_eq!(
+            parse_dock_mode("dock_mode = \"auto_hide\" # sembunyi"),
+            DockMode::AutoHide
+        );
+        assert_eq!(
+            parse_dock_mode("dock_mode = 'intellihide'"),
+            DockMode::Intellihide
+        );
+        assert_eq!(
+            parse_dock_mode("[[pin]]\ndock_mode = \"always\""),
+            DockMode::Intellihide
+        );
+        assert!(parse_topbar_hide_fullscreen(""));
+        assert!(!parse_topbar_hide_fullscreen(
+            "topbar_hide_fullscreen = false"
+        ));
+        assert!(parse_topbar_hide_fullscreen(
+            "[[pin]]\ntopbar_hide_fullscreen = false"
+        ));
+    }
+
     #[test]
     fn check_updates_bawaan_aktif_dan_bisa_dimatikan() {
         use super::parse_check_updates as p;
