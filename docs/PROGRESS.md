@@ -14,6 +14,7 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 - Keterbatasan sandbox agent: `src/win/*` tidak bisa dibuild di Linux (target Windows tidak bisa dipasang), jadi kode Win32 baru teruji lewat build Andra dan CI.
 
 - **Alur kerja (29 Des 2026):** sinkronisasi GitHub di project knowledge tidak dipakai lagi (boros limit). Sesi baru mengambil file yang dibutuhkan lewat `curl` dari raw GitHub; `git clone --depth 1` hanya untuk build/uji kode dan setelah izin Andra.
+- **Dokumen disesuaikan (29 Des 2026):** AGENTS.md (tabel pemicu baca, alur curl) dan PANDUAN-ANDRA.md (teks instruksi Project baru, langkah sync dihapus) sudah diperbarui. Andra menempel instruksi baru ke Project di claude.ai.
 - **Riset (keputusan Andra, 29 Des 2026):** `docs/riset/` (13 file + indeks, hasil riset 28 Des) **diabaikan dulu**: jangan dibaca kecuali Andra memintanya, karena terlalu boros limit dan membuat pengerjaan tidak maju. Rujukan fitur yang dipakai sekarang: `docs/RISET-FITUR.md` (bagian yang relevan saja). Riset lanjutan nanti: satu file per sesi, setelah Andra memberi izin.
 
 ## Langkah berikutnya
@@ -48,7 +49,6 @@ Rujukan fitur: docs/RISET-FITUR.md, bagian yang relevan saja. JANGAN baca docs/r
 memintanya; riset lanjutan hanya satu file per sesi dan setelah izin Andra).
 Cara kerja: tanpa project knowledge. Ambil file yang dibutuhkan lewat curl dari
 https://raw.githubusercontent.com/bimofakot/Mashell/main/<path>. Baca AGENTS.md dan docs/PROGRESS.md; dokumen lain
-hanya bila perlu. Bila AGENTS.md masih menyebut project knowledge atau "Sync now", abaikan: alur curl ini yang berlaku.
-git clone --depth 1 hanya untuk build/uji kode dan minta izin Andra dulu. Ikuti AGENTS.md (zip + blok PowerShell;
+sesuai tabel pemicu di AGENTS.md. git clone --depth 1 hanya untuk build/uji kode dan minta izin Andra dulu. Ikuti AGENTS.md (zip + blok PowerShell;
 perubahan docs saja boleh push ke main; tanpa trailer atribusi).
 ```

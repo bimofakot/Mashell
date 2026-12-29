@@ -45,9 +45,9 @@ Pull request title and description, dan "Automatically delete head branches" akt
 
 ## 2. Menyiapkan akun (sekali per akun)
 
-Prinsipnya: satu jalur kerja. Project knowledge (sinkronisasi GitHub) adalah sumber bacaan utama, jadi selalu tekan "Sync now"
-sebelum chat baru. Agent tidak boleh `git clone` kecuali benar-benar dibutuhkan (build, uji, membuat zip) dan harus minta izin dulu.
-Dengan begitu tidak ada pekerjaan atau bacaan ganda.
+Prinsipnya: satu jalur kerja, tanpa project knowledge (sinkronisasi GitHub tidak dipakai lagi karena boros limit). Agent mengambil
+file yang dibutuhkan lewat `curl` dari raw GitHub. Agent tidak boleh `git clone` kecuali benar-benar dibutuhkan (build, uji kode,
+zip berisi perubahan kode) dan harus minta izin dulu. Dengan begitu tidak ada pekerjaan atau bacaan ganda.
 
 1. **Buat Project** bernama `Mashell`.
 2. **Isi Project instructions** dengan teks ini (acuan tunggal, salin persis). Aturan kerja sebenarnya ada di `AGENTS.md`,
@@ -58,17 +58,17 @@ Dengan begitu tidak ada pekerjaan atau bacaan ganda.
    Bahasa: Indonesia, santai tapi jelas.
    Sumber kebenaran: repo bimofakot/Mashell (AGENTS.md dan docs/PROGRESS.md), bukan ingatan chat.
    Awal sesi: ikuti bagian "Awal sesi" di AGENTS.md, lalu kerjakan "Prompt sesi berikutnya" di docs/PROGRESS.md.
-   Prioritas: baca dari project knowledge (GitHub sync). Jangan git clone kecuali benar-benar dibutuhkan, dan minta izin Andra dulu.
+   Alur baca: tanpa project knowledge. Ambil file lewat curl dari https://raw.githubusercontent.com/bimofakot/Mashell/main/<path>.
+   Baca AGENTS.md dan docs/PROGRESS.md dulu, dokumen lain sesuai tabel pemicu di AGENTS.md. Jangan baca docs/riset/.
+   Jangan git clone kecuali benar-benar dibutuhkan, dan minta izin Andra dulu.
    Jangan mengulang pekerjaan yang tercatat selesai di PROGRESS.md. Memori tidak penting: semua ada di repo.
    Aturan lengkap, serah hasil (zip + blok PowerShell), alur PR, dan gaya commit ada di AGENTS.md. Ikuti itu.
    ```
 
    Bila kolom instruksi Project terkunci di akun gratis (sumber di internet berbeda soal ini), tempel teks yang sama sebagai pesan pertama.
-3. **Sambungkan GitHub**: claude.ai, Settings, Connectors, GitHub, Connect (https://claude.ai/customize/connectors/integration-github).
-   Bila repo privat tidak muncul, beri akses lewat GitHub App yang ditawarkan.
-4. **Tambahkan repo ke Project** (opsional): project knowledge, `+`, GitHub, `bimofakot/Mashell`, branch `main`. Folder `docs/reference/`
-   boleh dikecualikan lewat "Configure files". Tekan "Sync now" setelah setiap merge, sinkronnya tidak otomatis.
-5. **Pesan pertama di chat baru**, cukup ini (tugas spesifiknya sudah ada di PROGRESS.md):
+3. Tidak perlu menyambungkan GitHub atau menambahkan repo ke project knowledge. Bila akun lama sudah punya, boleh dihapus dari
+   Project supaya tidak ikut terbawa di tiap pesan.
+4. **Pesan pertama di chat baru**, cukup ini (tugas spesifiknya sudah ada di PROGRESS.md):
 
    ```text
    Lanjutkan proyek Mashell. Ikuti Project instructions dan "Prompt sesi berikutnya" di docs/PROGRESS.md.

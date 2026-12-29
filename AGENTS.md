@@ -1,9 +1,19 @@
 # AGENTS.md — Aturan kerja untuk AI / sesi mana pun
 
-Baca file ini PERTAMA di setiap sesi baru, termasuk saat pindah akun. Lalu baca berurutan:
-`docs/PROGRESS.md` (posisi terakhir) → `docs/ROADMAP.md` → `docs/ARCHITECTURE.md` → `docs/DECISIONS.md` → `docs/UI-SPEC.md`.
-Sebelum mengerjakan sebuah fitur, baca file fiturnya di `docs/riset/` (indeks: `docs/riset/README.md`) dan cocokkan dengan daftar periksanya.
-`docs/LOG.md` (arsip sesi lama) dan `docs/PANDUAN-ANDRA.md` (catatan untuk Andra) dibaca hanya bila perlu.
+Baca file ini PERTAMA di setiap sesi baru, termasuk saat pindah akun. Bacaan wajib hanya dua: file ini dan
+`docs/PROGRESS.md` (posisi terakhir). Dokumen lain dibaca **hanya bila pemicunya terjadi**:
+
+| Dokumen | Baca bila |
+|---|---|
+| `docs/ROADMAP.md` | memilih, menambah, atau mengubah urutan tahap |
+| `docs/ARCHITECTURE.md` | menyentuh struktur folder/modul atau aliran data |
+| `docs/DECISIONS.md` | sebuah perubahan berisiko menyalahi keputusan lama (lihat aturan 6) atau ada pertanyaan terbuka yang relevan |
+| `docs/UI-SPEC.md` | mengerjakan tampilan |
+| `docs/RISET-FITUR.md` | mengerjakan sebuah fitur: baca hanya bagian fitur itu, bukan seluruh file |
+| `docs/LOG.md`, `docs/PANDUAN-ANDRA.md` | hanya bila perlu |
+
+`docs/riset/` (hasil riset 28 Des 2026) **diabaikan dulu** atas keputusan Andra: jangan dibaca kecuali Andra memintanya,
+karena terlalu boros limit. Riset lanjutan hanya satu file per sesi dan setelah Andra memberi izin.
 
 ## 1. Proyek dalam satu paragraf
 
@@ -34,14 +44,17 @@ Mashell (nama kerja, boleh diganti) adalah pengganti Seelen UI yang ringan untuk
 ## 4. Alur setiap sesi
 
 Awal sesi:
-1. Satu jalur kerja, jangan dobel. Prioritas utama adalah project knowledge (sinkronisasi GitHub di Project). Andra selalu
-   menyinkronkannya dulu ("Sync now") di akun yang dipakai. Baca AGENTS.md, PROGRESS.md, dan file lain dari sana lebih dulu.
-   Jangan menjalankan `git clone` kecuali benar-benar dibutuhkan (misalnya perlu build, uji, atau membuat zip), dan minta izin
-   Andra dulu. Baru setelah disetujui boleh clone. Bila sudah ada clone dari sesi yang sama, pakai itu (`git fetch origin`,
-   `git reset --hard origin/main`), jangan clone ulang dan jangan membaca file yang sama dari dua tempat.
+1. Satu jalur kerja, jangan dobel. Project knowledge (sinkronisasi GitHub) tidak dipakai lagi karena boros limit. Ambil file
+   yang dibutuhkan lewat `curl` dari `https://raw.githubusercontent.com/bimofakot/Mashell/main/<path>`, satu file per kali,
+   dan tampilkan hanya bagian yang perlu (`head`, `grep`, rentang baris). Untuk perubahan docs saja (`.md`), curl sudah
+   cukup: unduh file yang diubah, edit, lalu zip dengan path relatif.
+   Jangan menjalankan `git clone` kecuali benar-benar dibutuhkan (build, uji kode, atau zip berisi perubahan kode), dan minta
+   izin Andra dulu. Bila disetujui, pakai `git clone --depth 1`. Bila sudah ada clone dari sesi yang sama, pakai itu
+   (`git fetch origin`, `git reset --hard origin/main`), jangan clone ulang dan jangan membaca file yang sama dari dua tempat.
    Memori chat tidak penting untuk kelangsungan proyek: semua sumber kebenaran ada di repo.
-2. Baca file sesuai urutan di atas. Cek `git log origin/main` dan "Prompt sesi berikutnya" di PROGRESS.md supaya tidak mengulang
-   pekerjaan yang sudah selesai atau sudah di-merge.
+2. Baca file ini dan `docs/PROGRESS.md`; dokumen lain sesuai tabel pemicu di atas. Cek commit terakhir (`git log origin/main`
+   bila ada clone; bila tidak, `curl -s "https://api.github.com/repos/bimofakot/Mashell/commits?per_page=5"` dan ambil pesannya
+   saja) serta "Prompt sesi berikutnya" di PROGRESS.md supaya tidak mengulang pekerjaan yang sudah selesai atau sudah di-merge.
 3. Ringkas ke Andra dalam 3-5 kalimat: tahap sekarang, apa yang sudah jalan, apa tugas berikutnya. Lalu langsung mulai.
 
 Selama sesi:
