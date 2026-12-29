@@ -50,6 +50,10 @@ def main() -> None:
     ]).split()
 
     short = head[:7]
+    status_lines = [
+        f"- `{name}`: `{info.get('result', 'unknown')}`"
+        for name, info in sorted(needs.items())
+    ]
     if bad or reports:
         parts = [
             MARK,
@@ -58,6 +62,8 @@ def main() -> None:
             f"Commit ujung PR: `{short}` | Run: {run_url}",
             "Komentar ini diperbarui otomatis tiap push dan hanya berlaku untuk commit di atas.",
         ]
+        if status_lines:
+            parts += ["", "Ringkasan job:", *status_lines]
         for p in reports:
             parts += ["", p.read_text("utf-8").strip()]
         if not reports:
@@ -65,17 +71,17 @@ def main() -> None:
         body = "\n".join(parts)
         if len(body) > MAX_CHARS:
             body = body[:MAX_CHARS] + "\n\n... (dipotong, buka run di atas)"
-    elif ids:
-        body = "\n".join([
+    else:
+        parts = [
             MARK,
             f"# CI hijau di PR #{pr}",
             "",
             f"Commit ujung PR: `{short}` | Run: {run_url}",
-            "Semua pemeriksaan lulus. Laporan kegagalan sebelumnya sudah tidak berlaku.",
-        ])
-    else:
-        print("CI hijau dan tidak ada komentar lama: tidak ada yang ditulis")
-        return
+            "Semua pemeriksaan lulus dan siap di-review / merge.",
+        ]
+        if status_lines:
+            parts += ["", "Ringkasan job:", *status_lines]
+        body = "\n".join(parts)
 
     payload = json.dumps({"body": body})
     if ids:

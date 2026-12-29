@@ -86,7 +86,7 @@ Ada dua mode kerja:
 
 Pada kedua mode, agent TIDAK push ke GitHub tanpa persetujuan Andra. Andra yang menerapkan (di mode sandbox), menguji di Windows, push, dan merge.
 
-Satu batch fitur/perbaikan utuh = satu branch = satu PR, di-squash merge ke `main` (D44). Spike atau eksperimen kecil cukup di branch sementara untuk diuji lokal dan tidak di-merge ke `main`.
+Satu PR per versi (sampai versi siap naik) di-merge ke `main` dengan **Create a merge commit** (D49; *Squash and merge* opsional untuk kasus tertentu saja). Spike atau eksperimen kecil cukup di branch sementara untuk diuji lokal dan tidak di-merge ke `main`.
 
 Pengecualian (D31): perubahan yang HANYA menyentuh `.md` atau isi `docs/` boleh langsung di-commit dan di-push ke `main` tanpa branch dan PR
 (admin repo ada di bypass list ruleset). Agent memberi zip dan blok PowerShell yang berakhir di `git push origin main`. Perubahan di kode,
@@ -118,19 +118,18 @@ Isi serah hasil:
   Kenaikan versi dikerjakan agent sendiri sesuai aturan 5b (Cargo.toml, Cargo.lock lewat `cargo check`, CHANGELOG) di commit terpisah dalam PR.
 - Judul dan deskripsi PR (D32): ditulis di chat dalam satu blok teks (```text), mengikuti `.github/pull_request_template.md`
   (Ringkasan, Jenis perubahan, Cara menguji, Daftar periksa). Baris pertama blok = judul PR, sisanya = deskripsi. Tanpa `Set-Clipboard`.
-  Judul PR = baris subjek commit (itu yang jadi subjek hasil squash). Bila PR bertambah isinya (mis. perbaikan setelah CI merah),
-  beri blok yang sudah diperbarui, jangan biarkan basi.
-- Blok PowerShell 3 (setelah CI hijau dan Andra menekan Squash and merge): bersihkan dan sinkron.
+  Bila PR bertambah isinya (mis. perbaikan setelah CI merah), beri blok yang sudah diperbarui, jangan biarkan basi.
+- Blok PowerShell 3 (setelah CI hijau dan Andra menekan **Create a merge commit**): bersihkan dan sinkron.
 
   ````text
   git switch main; git pull --ff-only
-  git branch -D fix/contoh
+  git branch -d fix/contoh
   git fetch --prune
   ````
 
-  Cabang di GitHub terhapus otomatis (pengaturan repo). `-D` dipakai karena squash membuat riwayat berbeda.
-- Satu PR boleh berisi beberapa commit yang masing-masing satu maksud (mis. kode, docs, naik versi), karena squash merge menjadikannya satu. Perubahan docs tidak perlu PR terpisah bila ada perubahan kode di topik yang sama. Commit tambahan setelah CI merah memakai pesan satu baris.
-- Merge hanya lewat Squash and merge setelah job `CI OK` hijau.
+  Cabang di GitHub terhapus otomatis (pengaturan repo). Pakai `-d` karena merge commit menjaga riwayat; `-D` hanya bila di-squash.
+- Di dalam satu PR, commit HARUS dipisah per topik/perubahan secara bersih dan atomik (mis. `feat`, `fix`, `ci`, `docs`, bump versi) agar riwayat di `main` mudah dilacak dan dirawat (D49). Perubahan docs tidak perlu PR terpisah bila satu topik dengan perubahan kode.
+- Merge dengan **Create a merge commit** setelah job `CI OK` hijau (*Squash and merge* hanya opsional bila memang perlu).
 - Hanya sebut hasil `cargo fmt`, `clippy`, dan `test` yang benar-benar dijalankan. Kode `src/win/*` tidak bisa dibuild di sandbox
   Linux (target Windows tidak bisa dipasang karena jaringan dibatasi), jadi nyatakan terus terang bahwa bagian itu belum
   teruji sampai Andra mencobanya.
@@ -171,7 +170,7 @@ BREAKING CHANGE: hanya bila format config atau perilaku lama berubah
 - Perubahan kecil: subjek saja atau subjek + 1-2 kalimat. Perubahan besar atau berisiko: badan panjang dibolehkan, tapi padat.
 - Tipe: `feat`, `fix`, `refactor`, `docs`, `chore`, `perf`, `test`, `ci`, `build`. Lingkup contoh: `bar`, `launcher`, `dock`, `win`, `config`, `build`, `docs`.
 - Satu commit satu maksud. Jangan tulis "update" atau "fix bug" tanpa konteks. Tulis tanpa mengandalkan konteks chat.
-- Pesan commit (D32, direvisi D44): karena repo memakai *Squash and merge* (judul + deskripsi PR), pesan commit di dalam branch cukup singkat. Fokus kerapian penuh (subjek imperatif + 2 sampai 4 baris apa dan kenapa) ditaruh di **judul dan deskripsi PR** yang akan masuk ke `main`. Batas 72 karakter dan badan commit hanya anjuran keterbacaan (spesifikasi Conventional Commits 1.0.0 hanya mewajibkan `feat`/`fix` dan penanda `BREAKING CHANGE`/`!`).
+- Pesan commit (D32, direvisi D49): karena repo memakai **Create a merge commit** (bukan squash merge sebagai bawaan), setiap commit di dalam branch masuk ke riwayat `main` secara utuh. Pisahkan commit sesuai topik/jenis perubahan dengan standar Conventional Commits (subjek imperatif maks 72 karakter + badan singkat bila perlu yang menjelaskan apa dan kenapa). *Squash and merge* hanya opsional untuk kasus tertentu.
 - DILARANG ada trailer atribusi alat apa pun (`Co-Authored-By`, link sesi, baris "Generated with") di commit dan deskripsi PR.
   Jangan menyebut nama model atau produk AI; bila perlu merujuk, tulis "agent".
 
@@ -179,7 +178,7 @@ BREAKING CHANGE: hanya bila format config atau perilaku lama berubah
 
 - Versi ada di `Cargo.toml` (Semantic Versioning). **Jangan buru-buru menaikkan MINOR (`0.x.0`).** Perbaikan dan penambahan kecil menaikkan PATCH (`0.1.x`). MINOR hanya untuk kemampuan besar yang utuh dan stabil, atau perubahan yang memutus perilaku lama. `1.0.0` bila sudah stabil. Tabel lengkap ada di atas `CHANGELOG.md`.
 - Setiap perubahan dicatat di `CHANGELOG.md` (bagian `[Belum dirilis]` dulu). Perbarui bersamaan dengan commit.
-- Merilis: naikkan versi di `Cargo.toml` (di dalam PR sebelum di-merge), jalankan `cargo check` agar `Cargo.lock` ikut, pindahkan catatan ke bagian versi baru di `CHANGELOG.md`, commit di branch, PR, lalu squash merge ke `main`. Setelah CI di `main` lulus, workflow `release.yml` membuat tag `vX.Y.Z` dan GitHub Release stabil otomatis dari artefak CI. Jangan membuat tag manual.
+- Merilis: naikkan versi di `Cargo.toml` (di dalam PR sebelum di-merge), jalankan `cargo check` agar `Cargo.lock` ikut, pindahkan catatan ke bagian versi baru di `CHANGELOG.md`, commit terpisah di branch, PR, lalu **Create a merge commit** ke `main` (D49). Setelah CI di `main` lulus, workflow `release.yml` membuat tag `vX.Y.Z` dan GitHub Release stabil otomatis dari artefak CI. Jangan membuat tag manual.
 - Pindah sesi/akun: lihat `docs/PANDUAN-ANDRA.md` (agent baru cukup membaca `AGENTS.md` dan `docs/PROGRESS.md`).
 
 ## 6. Gaya kode

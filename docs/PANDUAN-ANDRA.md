@@ -30,7 +30,7 @@ sinkron memori, dan pindah akun. Teks acuan untuk Project ada di sini, jadi akun
 3. Buka halaman PR (alamatnya dicetak oleh `git push`, atau tab Pull requests di GitHub). Salin blok teks dari agent: baris pertama jadi judul,
    sisanya jadi deskripsi.
 4. Tunggu job `CI OK` hijau di PR. Merah: salin blok **Salin ke agent** dari ringkasan run ke chat.
-5. Tekan **Squash and merge**. Pastikan judul dan deskripsi yang tampil sudah benar (itu yang jadi commit di `main`).
+5. Tekan **Create a merge commit** (D49; *Squash and merge* opsional untuk kasus tertentu). Commit di dalam PR sudah dipisah per topik/perubahan sehingga riwayat di `main` mudah dilacak.
    Bila isi PR bertambah dari rencana awal, ubah judul dan deskripsinya dulu.
 6. Bersihkan dan sinkronkan (blok 3). Cabang di GitHub terhapus otomatis:
 
@@ -40,7 +40,7 @@ sinkron memori, dan pindah akun. Teks acuan untuk Project ada di sini, jadi akun
    git fetch --prune
    ```
 
-Satu hal yang perlu dicek sekali di GitHub (Settings, General, Pull requests): hanya Squash merge aktif, "Default commit message" =
+Satu hal yang perlu dicek sekali di GitHub (Settings, General, Pull requests): pastikan **Allow merge commits** aktif sebagai bawaan (D49).
 Pull request title and description, dan "Automatically delete head branches" aktif. Daftar lengkap di `docs/GITHUB-SETUP.md`.
 
 ## 2. Menyiapkan akun (sekali per akun)
@@ -140,5 +140,5 @@ dan baris `perubahan #N`. Tempel isinya ke chat.
 - Perubahan tidak terasa setelah menerapkan zip: `cargo clean -p mashell`, lalu `cargo run --release`.
 - Jangan jalankan tahap berikutnya sebelum tahap sebelumnya lulus.
 - Hasil uji yang hanya disebut di chat lama tidak diketahui agent baru. Pastikan ada di `docs/PROGRESS.md`.
-- Setelah squash merge, `git branch -d` akan menolak (riwayat berbeda), pakai `git branch -D`.
+- Setelah **Create a merge commit**, `git branch -d` bisa langsung dipakai (pakai `git branch -D` hanya bila di-squash).
 - Pengaturan repo GitHub (proteksi cabang, keamanan, label) ada di `docs/GITHUB-SETUP.md`.

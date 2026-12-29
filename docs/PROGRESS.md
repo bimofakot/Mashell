@@ -25,8 +25,9 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 4. PR #17 `feat/debug-aumid` (spike `--debug-windows` cetak AUMID untuk Q18) sudah di-merge ke `main` (`d532298`).
 5. PR #18 `ci/streamline-workflow` (D44) sudah di-merge ke `main` (`ef504e1`).
 6. PR #19 `feat/split-pwa-aumid` (Tahap 3b butir 4 / Q18) sudah di-merge ke `main` (`51f8c22`).
-7. Branch `feat/dock-context-menu-pins` (PR #20, **0.1.7**): Tahap 3c (menu klik kanan native Win32, `pins.toml`, PWA `.lnk`, Kosongkan Recycle Bin, fallback ikon), Tahap 3d (smart auto-hide/intellihide, `dock_mode`, `topbar_hide_fullscreen`, D47/Q19), Tahap 3e (`SHChangeNotifyRegister` + polling cadangan 60s, pisah jendela Recycle Bin dari File Explorer, D48/Q20), dan bump versi ke `0.1.7`. Menunggu uji Andra di Windows, commit/push, dan squash merge PR #20.
-8. Lanjut ke Tahap 4 (Q21 sampai Q23: pengaturan GUI, menu profil, launcher).
+7. PR #20 `feat/dock-context-menu-pins` (**0.1.7**) sudah di-merge ke `main` (`d2bac42`) dengan *Create a merge commit*: memuat Tahap 3c (D45/Q17), 3d (D47/Q19), dan 3e (D48/Q20).
+8. Branch `ci/merge-commit-and-report` (D49): pembaruan aturan *Create a merge commit* sebagai bawaan (commit atomik per topik) dan `scripts/ci/komentar.py` agar selalu menulis komentar status CI merah/hijau di PR. Menunggu push, PR, dan merge.
+9. Lanjut ke Tahap 4 (Q21 sampai Q23: pengaturan GUI, menu profil, launcher).
 
 ## Pengukuran yang sudah ada
 
@@ -44,9 +45,10 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan Mashell: PR #20 (feat/dock-context-menu-pins, 0.1.7) sudah memuat Tahap 3c, 3d (D47/Q19), dan 3e (D48/Q20).
-Cek status uji Windows, CI, dan merge PR #20 terlebih dahulu. Setelah PR #20 di-merge dan rilis 0.1.7 selesai,
-lanjut ke Tahap 4 (putuskan Q21 sampai Q23 terlebih dahulu: pengaturan GUI, menu profil, dan launcher).
+Lanjutkan Mashell: PR #20 (0.1.7, Tahap 3c/3d/3e) sudah di-merge ke main (d2bac42).
+Perubahan D49 (aturan Create a merge commit & scripts/ci/komentar.py selalu berkomentar status CI merah/hijau)
+disiapkan di branch ci/merge-commit-and-report; cek status PR/merge-nya terlebih dahulu.
+Setelah itu lanjut ke Tahap 4 (putuskan Q21 sampai Q23: pengaturan GUI, menu profil, dan launcher).
 JANGAN baca docs/riset/. Baca AGENTS.md dan docs/PROGRESS.md dulu, lalu ikuti mode kerja sesuai lingkungan di AGENTS.md §4a
 (sandbox atau workspace lokal). Matikan semua background task setelah selesai. "CI merah": AGENTS.md bagian 4b.
 Tanpa trailer atribusi AI di pesan commit dan PR.

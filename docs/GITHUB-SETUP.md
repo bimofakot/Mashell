@@ -41,7 +41,7 @@ Workflow rilis berjalan lewat `workflow_run` setelah CI di `main` lulus, lalu ot
 
 ## Pull request (Settings, General, Pull Requests)
 
-- [x] Hanya izinkan **Squash merge**, dengan "Default commit message" = **Pull request title and description** (judul dan isi PR jadi pesan commit di `main`, jadi harus rapi).
+- [x] Izinkan **Create a merge commit** sebagai bawaan (D49). **Squash merge** boleh diaktifkan sebagai opsi untuk kasus tertentu.
 - [x] **Automatically delete head branches**: aktif.
 
 ## Label yang berguna (Issues, Labels)
