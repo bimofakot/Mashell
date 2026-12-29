@@ -42,7 +42,8 @@ mashell/
 │  ├─ launcher.slint
 │  └─ dock.slint            # (rencana, Tahap 3)
 ├─ docs/
-├─ scripts/                 # measure.ps1, ci/*.py (skrip pendukung CI dan rilis)
+├─ scripts/                 # measure.ps1, ci/* (skrip pendukung CI dan rilis)
+├─ installer/               # mashell.iss (Inno Setup, D40)
 └─ .github/                 # workflow CI dan rilis, template, dependabot
 ```
 

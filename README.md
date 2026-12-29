@@ -47,7 +47,11 @@ Rincian dan alasan ada di [`docs/ROADMAP.md`](docs/ROADMAP.md). Riwayat perubaha
 
 ## Pasang
 
-Rilis berisi dua berkas: `mashell.exe` dan `mashell.exe.sha256`. Tidak ada installer.
+Ada dua pilihan, keduanya tanpa hak admin, masing-masing dengan berkas `.sha256`.
+
+**Installer:** unduh `Mashell-Setup.exe` dari halaman [Releases](https://github.com/bimofakot/Mashell/releases/latest) lalu jalankan. Terpasang di `%LOCALAPPDATA%\Programs\Mashell`, dengan pilihan jalan otomatis saat masuk Windows (bawaan tidak). Copot lewat Pengaturan, Aplikasi; pengaturan dan log hanya dihapus bila Anda menjawab Ya.
+
+**Portable:**
 
 1. Unduh `mashell.exe` (dan `mashell.exe.sha256` bila mau memeriksa) dari rilis terbaru di halaman [Releases](https://github.com/bimofakot/Mashell/releases/latest).
 2. Opsional, cocokkan SHA-256 di PowerShell. Hasilnya harus `True`:
@@ -62,7 +66,7 @@ Rilis berisi dua berkas: `mashell.exe` dan `mashell.exe.sha256`. Tidak ada insta
 
 Rilis lama (0.1.1 dan sebelumnya) berbentuk zip: ekstrak dulu, `mashell.exe` ada di dalamnya.
 
-Belum ada autostart. Agar jalan otomatis, taruh pintasan `mashell.exe` di folder `shell:startup`.
+Versi portable belum punya autostart. Agar jalan otomatis, taruh pintasan `mashell.exe` di folder `shell:startup`.
 
 ## Pembaruan
 
@@ -76,7 +80,7 @@ Untuk mematikan, tambahkan baris ini di bagian paling atas `%APPDATA%\Mashell\co
 check_updates = false
 ```
 
-**Mencopot:** tutup Mashell, hapus `mashell.exe` (dan pintasannya bila ada), lalu hapus `%LOCALAPPDATA%\Mashell`.
+**Mencopot versi portable:** tutup Mashell, hapus `mashell.exe` (dan pintasannya bila ada), lalu hapus `%LOCALAPPDATA%\Mashell` (log dan cache) dan `%APPDATA%\Mashell` (pengaturan).
 
 ## Pemakaian
 

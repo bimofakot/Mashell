@@ -22,8 +22,9 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 Urutan diubah atas permintaan Andra (D39, 29 Des 2026): **installer dan uninstaller dulu (Tahap 3.5), baru 3b.** Belum ada kode untuk keduanya.
 
-1. PR `build/installer`: `installer/mashell.iss`, kompilasi di `ci.yml`, lampiran di `release.yml` (D40).
-2. PR uninstaller (D42), lalu PR alur pembaruan dan perapian sisa (D41), lalu uji pasang/pasang ulang/pembaruan/uninstall di Windows.
+1. PR `build/installer` (installer + uninstaller, D40 dan D42): sudah diserahkan, menunggu CI hijau dan uji pasang/copot Andra.
+   `--restore-taskbar` belum ada di kode (D26 belum dikerjakan), jadi uninstaller tidak memanggilnya; tambahkan saat D26 dikerjakan.
+2. PR alur pembaruan dan perapian sisa (D41), lalu naikkan versi 0.1.4 dan uji pembaruan.
 3. Tahap 3b `fix/dock-polish`: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang = minimize, PATCH berikutnya. Masih menunggu hasil `where notepad` dari Andra.
 4. Spike AUMID (`--debug-windows` mencetak AUMID), lalu pemisahan PWA (Q18).
 5. 3c klik kanan dan manajemen pin (butuh Q17), 3d auto-hide (Q19), 3e realtime dan ketahanan (Q20, D37).
@@ -47,8 +48,8 @@ Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir).
 ```text
 Lanjutkan Mashell: Tahap 3.5 (ROADMAP). Rancangan sudah diputuskan: D40 (Inno Setup + portable), D41 (cek dan beri tahu saja;
 Setup senyap setelah konfirmasi, portable tukar exe), D42 (tanya hapus data, bawaan tidak). Belum ada kode.
-Tugas: PR build/installer (installer/mashell.iss, kompilasi di job build ci.yml dengan Inno Setup 6.7.1 bawaan runner,
-lampiran Setup.exe + .sha256 di release.yml; nama aset mashell.exe jangan diubah). Lalu uninstaller, lalu alur pembaruan.
+Status: PR build/installer (installer + uninstaller) sudah diserahkan; cek hasil CI dan uji pasang/copot Andra dulu.
+Setelah lulus dan di-merge: PR alur pembaruan (D41) + perapian sisa, lalu versi 0.1.4.
 Minta izin Andra untuk git clone --depth 1 sebelum menyentuh kode. Tahap 3b ditunda (nanti tanyakan hasil `where notepad`).
 JANGAN baca docs/riset/. "CI merah": AGENTS.md bagian 4b. Cara kerja: curl raw GitHub, AGENTS.md dan docs/PROGRESS.md dulu;
 serah hasil zip + blok PowerShell, tanpa trailer atribusi.

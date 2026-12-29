@@ -5,7 +5,7 @@ name: CI
 #   meta     -> versi dan CHANGELOG konsisten, skrip CI valid (murah, selalu jalan)
 #   fmt      -> rustfmt (Linux, cepat)
 #   lint     -> clippy (Windows, karena kode Win32 hanya terkompilasi di Windows)
-#   build    -> build rilis + siapkan mashell.exe dan SHA-256 (Windows), diunggah sebagai artefak
+#   build    -> build rilis + installer + SHA-256 + uji pasang/copot (Windows), diunggah sebagai artefak
 #   ci-ok    -> satu pintu hasil; inilah yang diwajibkan di aturan cabang main
 # Rilis (release.yml) memakai artefak dari run CI ini, tidak build ulang.
 on:
@@ -204,6 +204,21 @@ jobs:
           bash scripts/ci/step.sh bungkus -- python scripts/ci/package.py "$VERSION" target/release/mashell.exe --out dist
           echo "size=$(stat -c%s target/release/mashell.exe)" >> "$GITHUB_OUTPUT"
 
+      # Inno Setup 6 sudah ada di runner windows-latest, tidak ada unduhan tambahan.
+      - name: Buat installer
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          MSYS_NO_PATHCONV: "1"
+        run: |
+          iscc="C:/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          bash scripts/ci/step.sh installer -- "$iscc" "/DAppVersion=$VERSION" installer/mashell.iss
+          bash scripts/ci/step.sh bungkus-setup -- python scripts/ci/package.py "$VERSION" dist/Mashell-Setup.exe --out dist
+
+      - name: Uji pasang dan copot
+        shell: bash
+        run: bash scripts/ci/step.sh uji-setup -- pwsh -NoProfile -File scripts/ci/smoke-setup.ps1
+
       - name: Unggah artefak
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -223,7 +238,7 @@ jobs:
           rows=(--row "Versi di Cargo.toml=\`${VERSION:-?}\`" --row "Rust=\`$(rustc --version)\`")
           if [ -n "$SIZE" ]; then rows+=(--row "Ukuran mashell.exe=$((SIZE / 1024)) KB"); fi
           python scripts/ci/report.py --title "Mashell CI - build rilis" --ok-text "lulus" "${rows[@]}" \
-            --note "Artefak (mashell.exe + SHA-256) tersedia 14 hari di bagian *Artifacts* halaman ini dan dipakai oleh workflow Release."
+            --note "Artefak (mashell.exe, Mashell-Setup.exe + SHA-256) tersedia 14 hari di bagian *Artifacts* halaman ini dan dipakai oleh workflow Release."
 
       - name: Unggah laporan kegagalan
         if: ${{ always() && hashFiles('ci-laporan/laporan.md') != '' }}
