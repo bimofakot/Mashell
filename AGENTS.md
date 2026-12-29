@@ -5,12 +5,19 @@ Baca file ini PERTAMA di setiap sesi baru, termasuk saat pindah akun. Bacaan waj
 
 | Dokumen | Baca bila |
 |---|---|
-| `docs/ROADMAP.md` | memilih, menambah, atau mengubah urutan tahap |
-| `docs/ARCHITECTURE.md` | menyentuh struktur folder/modul atau aliran data |
-| `docs/DECISIONS.md` | sebuah perubahan berisiko menyalahi keputusan lama (lihat aturan 6) atau ada pertanyaan terbuka yang relevan |
-| `docs/UI-SPEC.md` | mengerjakan tampilan |
+| `docs/ROADMAP.md` | mengerjakan sebuah tahap (baca bagian tahap itu saja, misalnya 3b) atau memilih/mengubah urutan tahap |
+| `docs/ARCHITECTURE.md` | menambah/memindah modul, file, atau crate, atau mengubah aliran data |
+| `docs/DECISIONS.md` | mencatat keputusan baru (cek nomor D terakhir), perubahan berisiko menyalahi keputusan lama (lihat aturan 6), atau ada pertanyaan terbuka yang relevan |
+| `docs/UI-SPEC.md` | mengerjakan tampilan; gambar `docs/reference/screenshot-target.png` hanya bila perlu pembanding visual |
 | `docs/RISET-FITUR.md` | mengerjakan sebuah fitur: baca hanya bagian fitur itu, bukan seluruh file |
-| `docs/LOG.md`, `docs/PANDUAN-ANDRA.md` | hanya bila perlu |
+| `CHANGELOG.md` | PR yang mengubah perilaku dan saat merilis (aturan 5b): baca bagian `[Belum dirilis]` saja |
+| `scripts/measure.ps1` | sebelum menulis angka RAM/CPU (aturan 3, nomor 5) |
+| `docs/GITHUB-SETUP.md` | mengatur repo, CI, atau proteksi branch |
+| `docs/LOG.md`, `docs/PANDUAN-ANDRA.md` | LOG hanya ditulisi di akhir sesi (tidak perlu dibaca); PANDUAN hanya bila perlu |
+
+Dua aturan pendamping: (1) bila sebuah dokumen menyebut kode atau bagian tertentu (D31, Q18, "3b"), `grep` entri itu saja,
+jangan membuka seluruh file; (2) bila ragu sebuah dokumen perlu dibaca atau tidak, `grep` kata kuncinya dulu sebelum membuka.
+`docs/HANDOFF.md` dan `scripts/handoff.ps1` sudah tidak ada (serah terima lewat AGENTS.md + PROGRESS.md, D24); rujukan lama di LOG.md dan CHANGELOG.md hanya riwayat.
 
 `docs/riset/` (hasil riset 28 Des 2026) **diabaikan dulu** atas keputusan Andra: jangan dibaca kecuali Andra memintanya,
 karena terlalu boros limit. Riset lanjutan hanya satu file per sesi dan setelah Andra memberi izin.
