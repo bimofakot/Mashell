@@ -6,7 +6,7 @@ name: Release
 #      lulus dan punya artefak versi itu. Ketemu -> lanjut. Selain itu dilewati (cepat, murah) dan
 #      alasannya ditulis di ringkasan. Kode dari event/fork tidak pernah di-checkout atau dijalankan.
 #   3. publish: unduh artefak dari run CI tadi, cek SHA-256, buat tag dan GitHub Release.
-# Isi rilis: mashell.exe dan mashell.exe.sha256 (tanpa zip, D33). Kode sumber tersedia lewat arsip
+# Isi rilis: mashell.exe (portable), Mashell-Setup.exe, dan .sha256 masing-masing (tanpa zip, D33, D40). Kode sumber tersedia lewat arsip
 # otomatis GitHub pada tag yang sama (syarat GPL).
 # Versi stabil terbit sebagai rilis biasa (Latest). Versi dengan akhiran (0.2.0-rc.1) ditandai pra-rilis.
 on:
@@ -138,10 +138,10 @@ jobs:
             echo
             echo "### Cara pakai"
             echo
-            echo "1. Unduh \`mashell.exe\` di bawah dan taruh di folder sendiri."
-            echo "2. Opsional: cocokkan SHA-256-nya dengan \`mashell.exe.sha256\` (lihat panduan di README)."
-            echo "3. Jalankan \`mashell.exe\`. Tidak perlu hak admin dan tidak ada installer."
-            echo "4. Keluar lewat tombol × di bar atau Ctrl+Alt+Q."
+            echo "- **Installer:** unduh \`Mashell-Setup.exe\` lalu jalankan. Tidak perlu hak admin."
+            echo "- **Portable:** unduh \`mashell.exe\`, taruh di folder sendiri, lalu jalankan."
+            echo "- Opsional: cocokkan SHA-256 dengan berkas \`.sha256\` (lihat panduan di README)."
+            echo "- Keluar lewat tombol × di bar atau Ctrl+Alt+Q."
             echo
             echo "Disarankan mengatur taskbar Windows ke sembunyi otomatis agar tidak tumpang tindih dengan bar."
             echo
@@ -167,6 +167,8 @@ jobs:
           bash scripts/ci/step.sh terbit -- gh release create "$TAG" \
             dist/mashell.exe \
             dist/mashell.exe.sha256 \
+            dist/Mashell-Setup.exe \
+            dist/Mashell-Setup.exe.sha256 \
             --target "$SHA_COMMIT" \
             --title "Mashell $TAG" \
             --notes-file release-body.md \

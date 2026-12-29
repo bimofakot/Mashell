@@ -11,7 +11,7 @@ Menulis `code=true|false` ke $GITHUB_OUTPUT.
 import os
 import sys
 
-CODE_PREFIXES = ("src/", "ui/", ".cargo/", ".github/workflows/", "scripts/ci/")
+CODE_PREFIXES = ("src/", "ui/", "installer/", ".cargo/", ".github/workflows/", "scripts/ci/")
 CODE_FILES = {
     "build.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain", "rust-toolchain.toml",
     "clippy.toml", ".clippy.toml", "rustfmt.toml", ".rustfmt.toml",

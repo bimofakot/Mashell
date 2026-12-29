@@ -20,6 +20,9 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
+### Ditambahkan
+- Installer `Mashell-Setup.exe` (Inno Setup, per-pengguna tanpa admin) dengan uninstaller dan opsi autostart; versi portable tetap ada (D40, D42).
+
 ### CI
 - Laporan kegagalan CI kini ditulis otomatis sebagai satu komentar tetap di PR (job `lapor-pr`, `scripts/ci/komentar.py`), diperbarui tiap push
   dan berubah jadi "CI hijau" setelah lulus, supaya log tidak perlu disalin manual (D38). Log yang memutus pagar kode dinetralkan.
