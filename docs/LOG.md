@@ -4,6 +4,11 @@ Arsip. Posisi terkini ada di `PROGRESS.md`. Entri terbaru di atas.
 
 ## Log sesi
 
+### 29 Des 2026 (sore) — Urutan diubah: installer dulu (D39)
+- Andra mengonfirmasi penukaran exe 0.1.3 berhasil (`mashell.exe.old` muncul di folder exe). `where notepad` belum dijawab.
+- Andra meminta installer dan uninstaller dikerjakan sebelum Tahap 3b, termasuk merapikan sisa pembaruan, dan hanya memperbarui rencana dulu (tanpa kode).
+- Docs diperbarui: ROADMAP (Tahap 3.5 baru, butir installer dipindah dari Tahap 5), DECISIONS (D39, Q24 dipindah, Q25 dan Q26 baru), PROGRESS (langkah berikutnya dan prompt sesi). Hanya docs, tanpa kode dan tanpa perubahan CHANGELOG.
+
 ### 27 Des 2026 (siang) — Hasil uji 0.1.3, riset fitur, rencana Tahap 3b sampai 5
 - Potongan 4 lulus uji, 0.1.3 rilis, pembaruan otomatis terbukti dari 0.1.2 (pil muncul, `mashell-new.exe` + `pending.txt` terunduh dan terverifikasi).
 - Andra melaporkan: pin Notepad gagal, PWA tergabung dengan Chrome, dan masukan fitur.

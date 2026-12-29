@@ -59,6 +59,19 @@ Isi: pil gelap di bawah tengah layar, ikon aplikasi yang di-pin, titik penanda a
 
 Selesai bila: dock tampil di atas taskbar Windows yang di-auto-hide, penanda aktif akurat saat aplikasi dibuka/ditutup. Target total proses: di bawah 80 MB.
 
+## Tahap 3.5 — Installer dan uninstaller (diprioritaskan sebelum 3b, D39)
+
+Permintaan Andra, 29 Des 2026: installer dan uninstaller dikerjakan SEBELUM Tahap 3b supaya aplikasinya jelas bentuknya, sekaligus merapikan alur pembaruan. Status: **baru direncanakan, belum ada kode**. Dimulai setelah Andra menjawab Q24, Q25, Q26 (DECISIONS.md). Satu butir (atau satu kelompok kecil) satu branch satu PR; perubahan CI dan skrip lewat PR (bukan push langsung ke `main`).
+
+- [ ] **Putuskan rancangan dulu** (tanpa kode): Q24 (alat installer), Q25 (cara pembaruan setelah ada installer), Q26 (nasib data pengguna saat uninstall). Cek dokumentasi Inno Setup terbaru dan apakah `ISCC.exe` tersedia di runner CI sebelum menulis skrip (AGENTS.md aturan 9).
+- [ ] **Installer**: satu `.exe` (usul Inno Setup), bawaan per-pengguna di `%LOCALAPPDATA%\Programs\Mashell` tanpa admin (aturan 10), pilih folder pasang, opsi autostart (opt-in, D27), entri Tambah/Hapus Program dengan nomor versi. Dibuat otomatis di `release.yml` dan dilampirkan di rilis dengan berkas `.sha256`. `.exe` mandiri (D33) tetap dipertahankan kecuali Andra memutuskan lain.
+- [ ] **Uninstaller**: hentikan proses Mashell yang berjalan, pulihkan taskbar (`--restore-taskbar`, D26), hapus nilai autostart di `HKCU\...\Run`, hapus berkas program, dan hapus entri Tambah/Hapus Program. Data di `%LOCALAPPDATA%\Mashell\` (config, log, cache) sesuai jawaban Q26.
+- [ ] **Merapikan pembaruan**: Andra mengonfirmasi penukaran exe 0.1.3 berhasil dan `mashell.exe.old` muncul di folder exe. Rapikan sisa pembaruan: hapus `mashell.exe.old` setelah versi baru berjalan normal, bersihkan `update\` dan `pending.txt` setelah penukaran, dan pastikan pembaruan menukar exe di folder pasang (bukan salinan lain). Cakupan sesuai Q25.
+- [ ] **Uji di Windows (Andra)**: pasang bersih; pasang ulang di atas versi lama; jalankan pembaruan otomatis dari versi terpasang; uninstall lalu cek tidak ada sisa (proses, nilai `Run`, berkas program, taskbar Windows normal kembali).
+- [ ] README: panduan pasang dan hapus (menggantikan butir terkait di Tahap 5).
+
+Tahap 3b sampai 3e tertunda sampai Tahap 3.5 selesai dan lulus uji.
+
 ## Tahap 3b sampai 3e — Temuan uji 0.1.3 dan lanjutan dock
 
 Dari uji 0.1.3 di Windows oleh Andra, 27 Des 2026. Riset dan sumber: `docs/RISET-FITUR.md`. Satu butir (atau satu kelompok kecil) satu branch satu PR. Fitur yang memengaruhi perilaku umum bersifat opsional (D37).
@@ -108,7 +121,7 @@ Permintaan Andra, 26 Des 2026, rancangannya disetujui (D26 sampai D29 di DECISIO
 - [ ] Logo dan ikon aplikasi (`.ico` multi-ukuran) yang disematkan ke exe (D29).
 - [x] Mashell tidak muncul di taskbar maupun Alt+Tab (tool window), dan tidak membuat ikon di system tray. Sudah berlaku sejak Tahap 1. Pertahankan.
 - [ ] Build rilis, file `.exe` tunggal, panduan pasang dan hapus di README.
-- [ ] Installer dan uninstaller resmi (permintaan Andra, 27 Des 2026): pilih folder pasang, entri Tambah/Hapus Program, uninstaller bawaan. Usul Inno Setup, bawaan per-pengguna agar pembaruan otomatis tetap jalan (Q24). Dibuat di CI (`release.yml`) bersama `.exe` mandiri.
+- [ ] (Dipindah ke Tahap 3.5, D39) Installer dan uninstaller resmi (permintaan Andra, 27 Des 2026): pilih folder pasang, entri Tambah/Hapus Program, uninstaller bawaan. Usul Inno Setup, bawaan per-pengguna agar pembaruan otomatis tetap jalan (Q24). Dibuat di CI (`release.yml`) bersama `.exe` mandiri.
 - [ ] Tinjau ulang pemakaian RAM akhir, bandingkan dengan Seelen, catat di PROGRESS.md.
 
 ## Ditunda / mungkin nanti
