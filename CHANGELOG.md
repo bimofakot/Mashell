@@ -22,6 +22,7 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ### Ditambahkan
 - Mode `--debug-windows` kini ikut mencetak AUMID (`PKEY_AppUserModel_ID`) setiap jendela untuk spike pemisahan PWA (Q18).
+- Pemisahan slot dock untuk PWA berbasis Chromium berdasarkan kombinasi `exe` + `AppUserModelID` secara dinamis (`._crx_`), dengan nama/huruf awal sementara dari judul jendela (Q18).
 
 Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
 

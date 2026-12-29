@@ -88,6 +88,11 @@ fn exe_stem(exe: &str) -> String {
     }
 }
 
+/// Apakah AUMID menandakan jendela PWA/web app berbasis Chromium (mis. `Chrome._crx_<id>`).
+pub fn is_pwa_aumid(aumid: &str) -> bool {
+    aumid.to_ascii_lowercase().contains("._crx_")
+}
+
 impl DockState {
     pub fn compute(&mut self, pins: &[Pin], windows: &[AppWindow], foreground: isize) -> Vec<Slot> {
         let mut slots: Vec<Slot> = pins
@@ -105,15 +110,26 @@ impl DockState {
 
         for w in windows {
             let is_fg = w.hwnd == foreground;
-            if let Some(i) = pins.iter().position(|p| pin_matches(&p.target, &w.exe)) {
+            let is_pwa = is_pwa_aumid(&w.aumid);
+            if !is_pwa && let Some(i) = pins.iter().position(|p| pin_matches(&p.target, &w.exe)) {
                 slots[i].count += 1;
                 slots[i].active |= is_fg;
                 slots[i].hwnds.push(w.hwnd);
                 continue;
             }
             // Exe tidak terbaca (proses berhak admin): jangan digabung, tiap jendela berdiri sendiri.
+            // PWA berbasis Chromium dipisah per kombinasi exe + AUMID agar tidak menyatu dengan browser.
             let (key, name) = if w.exe.is_empty() {
                 (format!("hwnd:{}", w.hwnd), w.title.clone())
+            } else if is_pwa {
+                let exe_key = w.exe.replace('/', "\\").to_ascii_lowercase();
+                let aumid_key = w.aumid.to_ascii_lowercase();
+                let display = if w.title.trim().is_empty() {
+                    exe_stem(&w.exe)
+                } else {
+                    w.title.clone()
+                };
+                (format!("{exe_key}\0{aumid_key}"), display)
             } else {
                 (
                     w.exe.replace('/', "\\").to_ascii_lowercase(),
@@ -222,6 +238,16 @@ mod tests {
             hwnd,
             title: format!("jendela {hwnd}"),
             exe: exe.into(),
+            aumid: String::new(),
+        }
+    }
+
+    fn win_aumid(hwnd: isize, title: &str, exe: &str, aumid: &str) -> AppWindow {
+        AppWindow {
+            hwnd,
+            title: title.into(),
+            exe: exe.into(),
+            aumid: aumid.into(),
         }
     }
 
@@ -409,5 +435,37 @@ mod tests {
         assert!(is_recycle_bin_title("Keranjang Sampah"));
         assert!(!is_recycle_bin_title("Documents"));
         assert!(!is_recycle_bin_title("Recycle Bin - Notes"));
+    }
+
+    #[test]
+    fn pwa_dipisah_dari_browser_dan_pwa_sama_tetap_digabung() {
+        let mut st = DockState::default();
+        let w = [
+            win_aumid(
+                1,
+                "New Tab - Google Chrome",
+                r"C:\Chrome\chrome.exe",
+                "Chrome",
+            ),
+            win_aumid(2, "Docs - Google Chrome", r"C:\Chrome\chrome.exe", "Chrome"),
+            win_aumid(3, "App A", r"C:\Chrome\chrome.exe", "Chrome._crx_aaa"),
+            win_aumid(4, "App A (2)", r"C:\Chrome\chrome.exe", "chrome._crx_aaa"),
+            win_aumid(5, "App B", r"C:\Chrome\chrome.exe", "Chrome._crx_bbb"),
+        ];
+        let s = st.compute(&pins(), &w, 5);
+        // Pin 0: File Explorer, Pin 1: Chrome (2 jendela biasa), lalu App A (2) dan App B (1).
+        assert_eq!(s.len(), 4);
+        assert_eq!(
+            (s[1].name.as_str(), s[1].count, s[1].active),
+            ("Chrome", 2, false)
+        );
+        assert_eq!(
+            (s[2].name.as_str(), s[2].count, s[2].active),
+            ("App A", 2, false)
+        );
+        assert_eq!(
+            (s[3].name.as_str(), s[3].count, s[3].active),
+            ("App B", 1, true)
+        );
     }
 }

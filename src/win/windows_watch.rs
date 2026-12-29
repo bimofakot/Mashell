@@ -41,6 +41,8 @@ pub struct AppWindow {
     pub title: String,
     /// Path penuh exe pemilik jendela. Kosong bila tidak bisa dibaca (mis. proses berhak admin).
     pub exe: String,
+    /// AppUserModelID jendela (mis. `Chrome` atau `Chrome._crx_<id>` untuk PWA). Kosong bila tidak ada.
+    pub aumid: String,
 }
 
 fn hwnd(h: isize) -> HWND {
@@ -142,6 +144,7 @@ pub fn list_windows() -> Vec<AppWindow> {
                 hwnd: h.0 as isize,
                 title: info.title,
                 exe: exe_of(pid),
+                aumid: aumid_of(h.0 as isize),
             });
         }
     }
@@ -278,10 +281,7 @@ pub fn run_diagnostic(seconds: u64) {
         for w in &list {
             crate::log::info(&format!(
                 "  [{:#x}] {} | {} | aumid={}",
-                w.hwnd,
-                w.title,
-                w.exe,
-                aumid_of(w.hwnd)
+                w.hwnd, w.title, w.exe, w.aumid
             ));
         }
     }
