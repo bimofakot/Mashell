@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tulis ringkasan job ke $GITHUB_STEP_SUMMARY.
+"""Tulis ringkasan job ke $GITHUB_STEP_SUMMARY (dan ci-laporan/laporan.md bila gagal).
 
 Bila ada langkah yang gagal (dicatat step.sh), ringkasan memuat blok
 "Salin ke agent": konteks + potongan error dalam satu kotak kode.
@@ -14,6 +14,7 @@ import pathlib
 import re
 
 LOGS = pathlib.Path(".ci-logs")
+LAPORAN = pathlib.Path("ci-laporan")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 MAX_CHARS = 7000
 MAX_LINES = 150
@@ -43,6 +44,8 @@ def excerpt(text: str) -> str:
     if len(out) > MAX_LINES:
         out, cut = out[:MAX_LINES], True
     body = "\n".join(out)
+    # Log berasal dari kode PR: jangan biarkan memutus pagar kode di komentar.
+    body = re.sub(r"`{4,}", "```", body)
     if len(body) > MAX_CHARS:
         body, cut = body[:MAX_CHARS], True
     if cut:
@@ -106,6 +109,11 @@ def main() -> None:
 
     with open(env("GITHUB_STEP_SUMMARY") or os.devnull, "a", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
+    if not job_ok:
+        # Dipungut langkah unggah-artefak, lalu diposting ke PR oleh komentar.py.
+        # Bukan folder tersembunyi, karena upload-artifact melewati berkas tersembunyi.
+        LAPORAN.mkdir(exist_ok=True)
+        (LAPORAN / "laporan.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print("\n".join(out))
 
 

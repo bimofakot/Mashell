@@ -78,6 +78,14 @@ jobs:
           JOB_STATUS: failure
         run: python3 scripts/ci/report.py --title "Mashell CI - versi dan skrip" --row "Pemeriksaan=versi vs CHANGELOG, sintaks skrip"
 
+      - name: Unggah laporan kegagalan
+        if: ${{ always() && hashFiles('ci-laporan/laporan.md') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: laporan-meta
+          path: ci-laporan/laporan.md
+          retention-days: 1
+
   fmt:
     name: Format (rustfmt)
     needs: changes
@@ -104,6 +112,14 @@ jobs:
         env:
           JOB_STATUS: failure
         run: python3 scripts/ci/report.py --title "Mashell CI - format" --row "Pemeriksaan=cargo fmt --check"
+
+      - name: Unggah laporan kegagalan
+        if: ${{ always() && hashFiles('ci-laporan/laporan.md') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: laporan-fmt
+          path: ci-laporan/laporan.md
+          retention-days: 1
 
   lint:
     name: Lint (clippy, Windows)
@@ -139,6 +155,14 @@ jobs:
         env:
           JOB_STATUS: failure
         run: python scripts/ci/report.py --title "Mashell CI - clippy" --row "Pemeriksaan=cargo clippy --all-targets --locked -D warnings"
+
+      - name: Unggah laporan kegagalan
+        if: ${{ always() && hashFiles('ci-laporan/laporan.md') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: laporan-lint
+          path: ci-laporan/laporan.md
+          retention-days: 1
 
   build:
     name: Build rilis (Windows)
@@ -201,6 +225,14 @@ jobs:
           python scripts/ci/report.py --title "Mashell CI - build rilis" --ok-text "lulus" "${rows[@]}" \
             --note "Artefak (mashell.exe + SHA-256) tersedia 14 hari di bagian *Artifacts* halaman ini dan dipakai oleh workflow Release."
 
+      - name: Unggah laporan kegagalan
+        if: ${{ always() && hashFiles('ci-laporan/laporan.md') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: laporan-build
+          path: ci-laporan/laporan.md
+          retention-days: 1
+
   ci-ok:
     name: CI OK
     needs: [changes, meta, fmt, lint, build]
@@ -240,3 +272,39 @@ jobs:
             echo "Ada job yang gagal atau dibatalkan. Buka job yang merah, bagian ringkasannya memuat blok 'Salin ke agent'." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+
+  lapor-pr:
+    # Menulis satu komentar tetap di PR berisi laporan kegagalan (AGENTS.md, bagian CI merah).
+    # Bukan bagian gerbang: gagal di sini tidak membuat CI merah. Izin tulis hanya untuk job ini,
+    # dan hanya untuk PR dari repo ini sendiri (PR fork hanya mendapat token baca).
+    name: Laporan ke PR
+    needs: [changes, meta, fmt, lint, build]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ambil laporan kegagalan
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: laporan-*
+          path: laporan
+
+      - name: Tulis atau perbarui komentar PR
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 scripts/ci/komentar.py
