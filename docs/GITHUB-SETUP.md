@@ -37,7 +37,7 @@ GitHub. Centang satu per satu.
 - [x] Block force pushes dan restrict deletions.
 - [x] Bypass list: admin repositori. Dipakai untuk push langsung perubahan dokumen saja (D31). Perubahan kode tetap lewat PR.
 
-Workflow rilis berjalan saat push ke `main` yang menyentuh `Cargo.toml`, jadi setelah squash merge dari PR yang menaikkan versi.
+Workflow rilis berjalan lewat `workflow_run` setelah CI di `main` lulus, lalu otomatis dilewati bila tag `v<version>` sudah ada (sehingga rilis baru hanya terbit saat versi di `Cargo.toml` dinaikkan).
 
 ## Pull request (Settings, General, Pull Requests)
 

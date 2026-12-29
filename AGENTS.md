@@ -86,7 +86,7 @@ Ada dua mode kerja:
 
 Pada kedua mode, agent TIDAK push ke GitHub tanpa persetujuan Andra. Andra yang menerapkan (di mode sandbox), menguji di Windows, push, dan merge.
 
-Satu topik = satu branch = satu PR, di-squash merge ke `main`.
+Satu batch fitur/perbaikan utuh = satu branch = satu PR, di-squash merge ke `main` (D44). Spike atau eksperimen kecil cukup di branch sementara untuk diuji lokal dan tidak di-merge ke `main`.
 
 Pengecualian (D31): perubahan yang HANYA menyentuh `.md` atau isi `docs/` boleh langsung di-commit dan di-push ke `main` tanpa branch dan PR
 (admin repo ada di bypass list ruleset). Agent memberi zip dan blok PowerShell yang berakhir di `git push origin main`. Perubahan di kode,
@@ -113,7 +113,7 @@ Isi serah hasil:
   ````
 
   Tulis uji manual yang harus dilakukan Andra SEBELUM `git push`, sebagai langkah terpisah bila perlu menunggu hasil.
-  Sebelum setiap `cargo run --release` di blok PowerShell, jalankan `cargo clean -p mashell` (permintaan Andra, 27 Des 2026).
+  Untuk uji fungsi/UI harian cukup `cargo run` (profil dev); untuk ukur RAM/CPU (`scripts/measure.ps1`) dan uji akhir sebelum rilis pakai `cargo run --release`. `cargo clean -p mashell` tidak wajib — gunakan hanya saat troubleshooting cache `.slint`/aset.
   Bila zip lebih dari satu, beri nama tiap zip dan tulis `apply-zip.ps1 -Zip "$env:USERPROFILE\Downloads\<nama>.zip"` sesuai urutan eksekusi.
   Kenaikan versi dikerjakan agent sendiri sesuai aturan 5b (Cargo.toml, Cargo.lock lewat `cargo check`, CHANGELOG) di commit terpisah dalam PR.
 - Judul dan deskripsi PR (D32): ditulis di chat dalam satu blok teks (```text), mengikuti `.github/pull_request_template.md`
@@ -171,8 +171,7 @@ BREAKING CHANGE: hanya bila format config atau perilaku lama berubah
 - Perubahan kecil: subjek saja atau subjek + 1-2 kalimat. Perubahan besar atau berisiko: badan panjang dibolehkan, tapi padat.
 - Tipe: `feat`, `fix`, `refactor`, `docs`, `chore`, `perf`, `test`, `ci`, `build`. Lingkup contoh: `bar`, `launcher`, `dock`, `win`, `config`, `build`, `docs`.
 - Satu commit satu maksud. Jangan tulis "update" atau "fix bug" tanpa konteks. Tulis tanpa mengandalkan konteks chat.
-- Pesan commit (D32): subjek singkat dan standar (maks 72 karakter), badan 2 sampai 4 baris berisi apa yang berubah dan KENAPA, cukup agar
-  pembaca riwayat (Andra, senior, tim) paham tanpa membuka diff. Detail panjang taruh di deskripsi PR, bukan di commit.
+- Pesan commit (D32, direvisi D44): karena repo memakai *Squash and merge* (judul + deskripsi PR), pesan commit di dalam branch cukup singkat. Fokus kerapian penuh (subjek imperatif + 2 sampai 4 baris apa dan kenapa) ditaruh di **judul dan deskripsi PR** yang akan masuk ke `main`. Batas 72 karakter dan badan commit hanya anjuran keterbacaan (spesifikasi Conventional Commits 1.0.0 hanya mewajibkan `feat`/`fix` dan penanda `BREAKING CHANGE`/`!`).
 - DILARANG ada trailer atribusi alat apa pun (`Co-Authored-By`, link sesi, baris "Generated with") di commit dan deskripsi PR.
   Jangan menyebut nama model atau produk AI; bila perlu merujuk, tulis "agent".
 
