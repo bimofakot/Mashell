@@ -3,7 +3,9 @@
 use std::ffi::c_void;
 use std::iter::once;
 use windows::Win32::Foundation::{HWND, POINT};
-use windows::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW, ShellExecuteW};
+use windows::Win32::UI::Shell::{
+    SHEmptyRecycleBinW, SHQUERYRBINFO, SHQueryRecycleBinW, ShellExecuteW,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, MF_GRAYED, MF_SEPARATOR, MF_STRING,
     SW_SHOWNORMAL, SetForegroundWindow, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_NONOTIFY,
@@ -11,17 +13,35 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{PCWSTR, w};
 
-/// Membuka `target` (URI seperti `ms-settings:sound` atau path file). `Err` berisi kode `ShellExecuteW`
-/// (mis. 2 = berkas tidak ditemukan, 31 = tidak ada aplikasi terkait).
+/// Pisahkan `target` yang mungkin berupa `"C:\path\app.exe" --arg=1` menjadi `(file, args)`.
+fn split_target(target: &str) -> (&str, Option<&str>) {
+    let t = target.trim();
+    if let Some(rest) = t.strip_prefix('"')
+        && let Some(end) = rest.find('"')
+    {
+        let file = &rest[..end];
+        let args = rest[end + 1..].trim();
+        return (file, (!args.is_empty()).then_some(args));
+    }
+    (t, None)
+}
+
+/// Membuka `target` (URI seperti `ms-settings:sound`, path file, atau `"exe" --args`).
+/// `Err` berisi kode `ShellExecuteW` (mis. 2 = berkas tidak ditemukan, 31 = tidak ada aplikasi terkait).
 pub fn open(target: &str) -> Result<(), isize> {
-    let wide: Vec<u16> = target.encode_utf16().chain(once(0)).collect();
-    // SAFETY: `wide` berakhir null dan hidup selama panggilan.
+    let (file, args) = split_target(target);
+    let wide_file: Vec<u16> = file.encode_utf16().chain(once(0)).collect();
+    let wide_args: Option<Vec<u16>> = args.map(|a| a.encode_utf16().chain(once(0)).collect());
+    let params = wide_args
+        .as_ref()
+        .map_or(PCWSTR::null(), |w| PCWSTR(w.as_ptr()));
+    // SAFETY: `wide_file` dan `wide_args` berakhir null dan hidup selama panggilan.
     let h = unsafe {
         ShellExecuteW(
             None,
             w!("open"),
-            PCWSTR(wide.as_ptr()),
-            PCWSTR::null(),
+            PCWSTR(wide_file.as_ptr()),
+            params,
             PCWSTR::null(),
             SW_SHOWNORMAL,
         )
@@ -74,6 +94,15 @@ pub fn recycle_bin_items() -> Option<u64> {
     // SAFETY: `info` lokal dengan `cbSize` terisi dan hidup selama panggilan. Path null berarti semua drive.
     unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) }.ok()?;
     Some(info.i64NumItems.max(0) as u64)
+}
+
+/// Kosongkan Recycle Bin di semua drive dengan dialog konfirmasi bawaan Windows (flag `0`).
+pub fn empty_recycle_bin(owner_hwnd: isize) {
+    let h = HWND(owner_hwnd as *mut c_void);
+    // SAFETY: `h` adalah HWND jendela dock; path null berarti semua drive; flag 0 menampilkan dialog konfirmasi.
+    unsafe {
+        let _ = SHEmptyRecycleBinW(Some(h), PCWSTR::null(), 0);
+    }
 }
 
 /// Tampilkan menu popup native Windows di posisi kursor (di atas kursor karena dock di bawah).

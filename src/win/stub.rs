@@ -49,6 +49,7 @@ pub mod shell {
     pub fn recycle_bin_items() -> Option<u64> {
         None
     }
+    pub fn empty_recycle_bin(_owner_hwnd: isize) {}
     pub fn spawn_self_hidden(_arg: &str) -> Option<std::process::Child> {
         None
     }

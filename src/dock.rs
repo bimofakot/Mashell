@@ -256,11 +256,24 @@ impl Controller {
         let slot = self.last.borrow().get(idx).cloned();
         let Some(slot) = slot else {
             // Recycle Bin
-            let items = [(ID_OPEN, "Buka Recycle Bin", true)];
-            if win::shell::show_popup_menu(owner, &items) == Some(ID_OPEN)
-                && let Err(code) = win::shell::open(BIN_FOLDER)
-            {
-                log::warn(&format!("Recycle Bin gagal dibuka (kode {code})"));
+            const ID_EMPTY_BIN: u32 = 10;
+            let has_items = self.bin_full.get();
+            let items = [
+                (ID_OPEN, "Buka Recycle Bin", true),
+                (0, "", false),
+                (ID_EMPTY_BIN, "Kosongkan Recycle Bin", has_items),
+            ];
+            match win::shell::show_popup_menu(owner, &items) {
+                Some(ID_OPEN) => {
+                    if let Err(code) = win::shell::open(BIN_FOLDER) {
+                        log::warn(&format!("Recycle Bin gagal dibuka (kode {code})"));
+                    }
+                }
+                Some(ID_EMPTY_BIN) => {
+                    win::shell::empty_recycle_bin(owner);
+                    self.refresh_bin();
+                }
+                _ => {}
             }
             return;
         };

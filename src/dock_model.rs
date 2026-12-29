@@ -93,7 +93,22 @@ fn exe_stem(exe: &str) -> String {
 
 /// Apakah AUMID menandakan jendela PWA/web app berbasis Chromium (mis. `Chrome._crx_<id>`).
 pub fn is_pwa_aumid(aumid: &str) -> bool {
-    aumid.to_ascii_lowercase().contains("._crx_")
+    pwa_app_id(aumid).is_some()
+}
+
+/// Ekstrak app-id dari AUMID PWA berbasis Chromium (mis. `Chrome._crx_abc123` -> `Some("abc123")`).
+pub fn pwa_app_id(aumid: &str) -> Option<&str> {
+    let lower = aumid.to_ascii_lowercase();
+    let idx = lower.find("._crx_")?;
+    let start = idx + "._crx_".len();
+    let id = &aumid[start..];
+    (!id.is_empty()).then_some(id)
+}
+
+/// Target peluncuran untuk PWA Chromium (path exe ber-kutip + `--app-id=<id>`).
+pub fn pwa_target(exe: &str, aumid: &str) -> Option<String> {
+    let id = pwa_app_id(aumid)?;
+    Some(format!("\"{exe}\" --app-id={id}"))
 }
 
 impl DockState {
@@ -123,8 +138,8 @@ impl DockState {
             }
             // Exe tidak terbaca (proses berhak admin): jangan digabung, tiap jendela berdiri sendiri.
             // PWA berbasis Chromium dipisah per kombinasi exe + AUMID agar tidak menyatu dengan browser.
-            let (key, name) = if w.exe.is_empty() {
-                (format!("hwnd:{}", w.hwnd), w.title.clone())
+            let (key, name, target) = if w.exe.is_empty() {
+                (format!("hwnd:{}", w.hwnd), w.title.clone(), String::new())
             } else if is_pwa {
                 let exe_key = w.exe.replace('/', "\\").to_ascii_lowercase();
                 let aumid_key = w.aumid.to_ascii_lowercase();
@@ -133,11 +148,13 @@ impl DockState {
                 } else {
                     w.title.clone()
                 };
-                (format!("{exe_key}\0{aumid_key}"), display)
+                let target = pwa_target(&w.exe, &w.aumid).unwrap_or_else(|| w.exe.clone());
+                (format!("{exe_key}\0{aumid_key}"), display, target)
             } else {
                 (
                     w.exe.replace('/', "\\").to_ascii_lowercase(),
                     exe_stem(&w.exe),
+                    w.exe.clone(),
                 )
             };
             match others.iter_mut().find(|o| o.key == key) {
@@ -148,7 +165,7 @@ impl DockState {
                 None => others.push(Other {
                     key,
                     name,
-                    target: w.exe.clone(),
+                    target,
                     hwnds: vec![w.hwnd],
                     active: is_fg,
                 }),
@@ -470,9 +487,11 @@ mod tests {
             (s[2].name.as_str(), s[2].count, s[2].active),
             ("App A", 2, false)
         );
+        assert_eq!(s[2].target, r#""C:\Chrome\chrome.exe" --app-id=aaa"#);
         assert_eq!(
             (s[3].name.as_str(), s[3].count, s[3].active),
             ("App B", 1, true)
         );
+        assert_eq!(s[3].target, r#""C:\Chrome\chrome.exe" --app-id=bbb"#);
     }
 }
