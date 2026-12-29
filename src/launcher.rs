@@ -142,7 +142,9 @@ impl Controller {
             .map(|a| {
                 let icon = if a.width > 0 && a.rgba.len() == (a.width * a.height * 4) as usize {
                     let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(a.width, a.height);
-                    buf.make_mut_bytes().copy_from_slice(&a.rgba);
+                    let bytes = buf.make_mut_bytes();
+                    bytes.copy_from_slice(&a.rgba);
+                    appcache::clamp_premultiplied(bytes);
                     Image::from_rgba8_premultiplied(buf)
                 } else {
                     Image::default()

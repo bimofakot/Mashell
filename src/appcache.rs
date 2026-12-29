@@ -130,6 +130,17 @@ fn parse(data: &[u8]) -> Option<Vec<AppRaw>> {
     Some(apps)
 }
 
+/// Pastikan tiap kanal R/G/B tidak melebihi alpha (syarat RGBA premultiplied agar software
+/// renderer Slint tidak overflow saat blending).
+pub fn clamp_premultiplied(rgba: &mut [u8]) {
+    for px in rgba.chunks_exact_mut(4) {
+        let a = px[3];
+        px[0] = px[0].min(a);
+        px[1] = px[1].min(a);
+        px[2] = px[2].min(a);
+    }
+}
+
 /// Baca cache. Daftar kosong bila belum ada atau rusak.
 pub fn read() -> Vec<AppRaw> {
     read_from(cache_path())
