@@ -101,13 +101,15 @@ pub fn pwa_app_id(aumid: &str) -> Option<&str> {
     let lower = aumid.to_ascii_lowercase();
     let idx = lower.find("._crx_")?;
     let start = idx + "._crx_".len();
-    let id = &aumid[start..];
+    let raw = &aumid[start..];
+    // Ambil bagian app-id sebelum spasi/pemisah lain bila ada.
+    let id = raw.split_whitespace().next().unwrap_or(raw).trim();
     (!id.is_empty()).then_some(id)
 }
 
 /// Target peluncuran untuk PWA Chromium (path exe ber-kutip + `--app-id=<id>`).
 pub fn pwa_target(exe: &str, aumid: &str) -> Option<String> {
-    let id = pwa_app_id(aumid)?;
+    let id = pwa_app_id(aumid)?.to_ascii_lowercase();
     Some(format!("\"{exe}\" --app-id={id}"))
 }
 

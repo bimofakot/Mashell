@@ -39,8 +39,10 @@ const BIN_FOLDER: &str = "shell:RecycleBinFolder";
 struct Controller {
     ui: Dock,
     pins: RefCell<Vec<Pin>>,
-    /// Ikon per pin (sejajar dengan `pins`), `None` bila tidak ada.
-    icons: RefCell<Vec<Option<Image>>>,
+    /// Ikon dari `pins.cache`, dipetakan berdasarkan target (huruf kecil).
+    pin_icons: RefCell<Vec<(String, Image)>>,
+    /// Ikon fallback dari `apps.cache` milik launcher, dipetakan berdasarkan nama (huruf kecil).
+    app_icons: RefCell<Vec<(String, Image)>>,
     state: RefCell<DockState>,
     last: RefCell<Vec<Slot>>,
     model: Rc<VecModel<DockItem>>,
@@ -73,7 +75,8 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
     let c = Rc::new(Controller {
         ui,
         pins: RefCell::new(pins),
-        icons: RefCell::new(Vec::new()),
+        pin_icons: RefCell::new(Vec::new()),
+        app_icons: RefCell::new(Vec::new()),
         state: RefCell::new(DockState::default()),
         last: RefCell::new(Vec::new()),
         model,
@@ -145,15 +148,49 @@ fn to_image(a: &appcache::AppRaw) -> Option<Image> {
 
 impl Controller {
     fn load_icons(&self) {
-        let raw = appcache::read_pins();
-        let pins = self.pins.borrow();
-        // Hanya dipakai bila cache memang dari daftar pin ini, kalau tidak urutannya bisa tertukar.
-        let icons = if pins_match_cache(&raw, &pins) {
-            raw.iter().map(to_image).collect()
-        } else {
-            vec![None; pins.len()]
-        };
-        *self.icons.borrow_mut() = icons;
+        let pin_icons = appcache::read_pins()
+            .into_iter()
+            .filter_map(|a| {
+                let img = to_image(&a)?;
+                Some((a.path.to_ascii_lowercase(), img))
+            })
+            .collect();
+        let app_icons = appcache::read()
+            .into_iter()
+            .filter_map(|a| {
+                let img = to_image(&a)?;
+                Some((a.name.trim().to_ascii_lowercase(), img))
+            })
+            .collect();
+        *self.pin_icons.borrow_mut() = pin_icons;
+        *self.app_icons.borrow_mut() = app_icons;
+    }
+
+    fn find_icon(&self, slot: &Slot) -> Option<Image> {
+        let target_key = slot.target.to_ascii_lowercase();
+        if !target_key.is_empty()
+            && let Some((_, img)) = self
+                .pin_icons
+                .borrow()
+                .iter()
+                .find(|(p, _)| *p == target_key)
+        {
+            return Some(img.clone());
+        }
+        let name_key = slot.name.trim().to_ascii_lowercase();
+        if !name_key.is_empty() {
+            let apps = self.app_icons.borrow();
+            if let Some((_, img)) = apps.iter().find(|(n, _)| *n == name_key) {
+                return Some(img.clone());
+            }
+            if let Some((_, img)) = apps
+                .iter()
+                .find(|(n, _)| n.starts_with(&name_key) || name_key.starts_with(n.as_str()))
+            {
+                return Some(img.clone());
+            }
+        }
+        None
     }
 
     /// Jadwalkan pembaruan (debounce). Dipanggil dari callback hook, harus murah.
@@ -304,6 +341,10 @@ impl Controller {
 
         match win::shell::show_popup_menu(owner, &items) {
             Some(ID_OPEN) => {
+                log::info(&format!(
+                    "menu dock membuka {} ({})",
+                    slot.name, slot.target
+                ));
                 if let Err(code) = win::shell::open(&slot.target) {
                     log::warn(&format!(
                         "gagal membuka {} ({}): kode ShellExecuteW {code}",
@@ -338,11 +379,10 @@ impl Controller {
     }
 
     fn apply(&self, slots: &[Slot]) {
-        let icons = self.icons.borrow();
         let items: Vec<DockItem> = slots
             .iter()
             .map(|s| {
-                let icon = s.pin.and_then(|i| icons.get(i)).and_then(Option::clone);
+                let icon = self.find_icon(s);
                 DockItem {
                     name: s.name.as_str().into(),
                     has_icon: icon.is_some(),
