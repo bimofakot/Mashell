@@ -132,7 +132,9 @@ fn to_image(a: &appcache::AppRaw) -> Option<Image> {
         return None;
     }
     let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(a.width, a.height);
-    buf.make_mut_bytes().copy_from_slice(&a.rgba);
+    let bytes = buf.make_mut_bytes();
+    bytes.copy_from_slice(&a.rgba);
+    appcache::clamp_premultiplied(bytes);
     Some(Image::from_rgba8_premultiplied(buf))
 }
 

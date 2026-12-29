@@ -109,6 +109,7 @@ pub mod windows_watch {
         pub hwnd: isize,
         pub title: String,
         pub exe: String,
+        pub aumid: String,
     }
     pub fn list_windows() -> Vec<AppWindow> {
         Vec::new()

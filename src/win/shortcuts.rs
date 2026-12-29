@@ -205,6 +205,7 @@ fn finish_rgba(w: u32, h: u32, mut buf: Vec<u8>) -> Option<(u32, u32, Vec<u8>)> 
             px[3] = if (px[0] | px[1] | px[2]) != 0 { 255 } else { 0 };
         }
     }
+    crate::appcache::clamp_premultiplied(&mut buf);
     Some((w, h, buf))
 }
 
