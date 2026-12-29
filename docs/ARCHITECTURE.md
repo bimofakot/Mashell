@@ -31,6 +31,7 @@ mashell/
 │     ├─ window.rs          # gaya jendela tool-window, fokus
 │     ├─ power.rs           # kunci, tidur, restart, matikan
 │     ├─ hotkey.rs          # RegisterHotKey di thread sendiri
+│     ├─ instance.rs        # event keluar antarproses (D43)
 │     ├─ shell.rs           # buka panel Windows dan aplikasi
 │     ├─ stub.rs            # pengganti non-Windows agar bisa cargo check di Linux
 │     ├─ windows_watch.rs   # SetWinEventHook, EnumWindows

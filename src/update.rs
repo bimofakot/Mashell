@@ -1,20 +1,22 @@
-//! Pembaruan otomatis (D35, menggantikan D28 yang hanya memberi tahu): cek rilis terbaru di GitHub,
-//! unduh `mashell.exe`, cocokkan SHA-256 dari berkas `.sha256` rilis yang sama, simpan sebagai
-//! pembaruan tertunda, lalu tukar saat Mashell dimulai berikutnya (atau saat pil "Update" di bar diklik).
+//! Pembaruan (D41, mengubah D35): cek rilis terbaru di GitHub lalu hanya memberi tahu lewat pil di bar.
+//! Unduhan baru berjalan setelah pil diklik, dan pemasangan setelah diklik sekali lagi.
+//! Versi terpasang (ada `unins000.exe` di samping exe) menjalankan `Mashell-Setup.exe` secara senyap;
+//! versi portable menukar exe-nya sendiri.
 //!
 //! Jaringan dikerjakan `curl.exe` bawaan Windows 10 (System32) di proses terpisah tanpa jendela, jadi
-//! tidak ada dependensi baru dan tidak ada kode Win32 baru di sini. Semua unduhan lewat HTTPS ke github.com.
+//! tidak ada dependensi baru. Semua unduhan lewat HTTPS ke github.com.
 //! Catatan: SHA-256 melindungi dari unduhan rusak, bukan dari rilis yang dipalsukan di GitHub.
 //!
-//! Berkas di `%LOCALAPPDATA%\Mashell\update\`: `mashell-new.exe` (hasil unduhan terverifikasi) dan
-//! `pending.txt` (baris 1 = versi, baris 2 = SHA-256). Windows boleh mengganti nama exe yang sedang
-//! berjalan, tapi tidak menimpa atau menghapusnya, jadi exe lama diganti nama `mashell.exe.old` dulu.
+//! Berkas di `%LOCALAPPDATA%\Mashell\update\`: hasil unduhan terverifikasi dan `pending.txt`
+//! (baris 1 = versi, baris 2 = SHA-256). Windows boleh mengganti nama exe yang sedang berjalan, tapi
+//! tidak menimpa atau menghapusnya, jadi exe lama diganti nama `mashell.exe.old` dulu.
 
 use crate::log;
 use crate::win;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -25,7 +27,57 @@ const MAX_BYTES: u64 = 100 * 1024 * 1024;
 /// Di bawah ini bukan exe Mashell yang wajar.
 const MIN_BYTES: u64 = 512 * 1024;
 
-static RESTART_AFTER_EXIT: AtomicBool = AtomicBool::new(false);
+/// Setelah versi ini berjalan selama ini, sisa pembaruan dianggap aman dihapus.
+const CLEANUP_DELAY: Duration = Duration::from_secs(30);
+const SETUP_ARGS: [&str; 3] = ["/SILENT", "/NORESTART", "/CLOSEAPPLICATIONS"];
+
+static APPLY_AFTER_EXIT: AtomicBool = AtomicBool::new(false);
+static STAGE: Mutex<Stage> = Mutex::new(Stage::Idle);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Installed,
+    Portable,
+}
+
+impl Kind {
+    /// Dikenali dari uninstaller Inno Setup di samping exe.
+    pub fn of(exe: &Path) -> Self {
+        if exe.with_file_name("unins000.exe").is_file() {
+            Kind::Installed
+        } else {
+            Kind::Portable
+        }
+    }
+
+    fn current() -> Self {
+        std::env::current_exe().map_or(Kind::Portable, |e| Kind::of(&e))
+    }
+
+    /// Nama berkas di rilis GitHub.
+    fn asset(self) -> &'static str {
+        match self {
+            Kind::Installed => "Mashell-Setup.exe",
+            Kind::Portable => "mashell.exe",
+        }
+    }
+
+    /// Nama hasil unduhan di folder update.
+    fn download_name(self) -> &'static str {
+        match self {
+            Kind::Installed => "Mashell-Setup.exe",
+            Kind::Portable => "mashell-new.exe",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Stage {
+    Idle,
+    Available(String),
+    Downloading,
+    Ready(String),
+}
 
 // ---------- Logika murni (dites di Linux) ----------
 
@@ -256,56 +308,76 @@ fn read_pending() -> Option<(String, String, PathBuf)> {
     let mut lines = text.lines();
     let version = lines.next()?.trim().to_owned();
     let sha = lines.next()?.trim().to_owned();
-    let exe = dir.join("mashell-new.exe");
-    exe.is_file().then_some((version, sha, exe))
+    let file = dir.join(Kind::current().download_name());
+    file.is_file().then_some((version, sha, file))
 }
 
 fn clear_pending() {
     if let Some(dir) = update_dir() {
         for f in [
             "pending.txt",
+            "pending.tmp",
             "mashell-new.exe",
             "mashell-new.exe.part",
             "mashell.exe.sha256",
+            "Mashell-Setup.exe",
+            "Mashell-Setup.exe.part",
+            "Mashell-Setup.exe.sha256",
         ] {
             let _ = fs::remove_file(dir.join(f));
         }
     }
 }
 
-/// Cek rilis terbaru. `Ok(Some(versi))` bila ada pembaruan terverifikasi yang siap ditukar.
-pub fn check_and_download() -> Result<Option<String>, String> {
+/// Hapus sisa pembaruan setelah versi ini terbukti berjalan: `.old`/`.new` di samping exe, dan isi
+/// folder update bila unduhannya sudah tidak lebih baru dari versi ini.
+pub fn cleanup_later() {
+    std::thread::spawn(|| {
+        std::thread::sleep(CLEANUP_DELAY);
+        if let Ok(current) = std::env::current_exe()
+            && let Some(name) = current.file_name()
+        {
+            let name = name.to_string_lossy();
+            for ext in ["old", "new"] {
+                let _ = fs::remove_file(current.with_file_name(format!("{name}.{ext}")));
+            }
+        }
+        let stale = update_dir()
+            .and_then(|d| fs::read_to_string(d.join("pending.txt")).ok())
+            .and_then(|t| t.lines().next().map(str::to_owned))
+            .is_some_and(|v| !is_newer(&v, env!("CARGO_PKG_VERSION")));
+        if stale {
+            clear_pending();
+        }
+    });
+}
+
+/// Cek rilis terbaru tanpa mengunduh berkasnya. `None` = sudah versi terbaru.
+fn check() -> Result<Option<Stage>, String> {
     let local = env!("CARGO_PKG_VERSION");
     if let Some((v, _, _)) = read_pending()
         && is_newer(&v, local)
     {
-        return Ok(Some(v));
+        return Ok(Some(Stage::Ready(v)));
     }
-    let dir = update_dir().ok_or("folder update tidak bisa dibuat")?;
     let final_url = curl(&["-o", "NUL", "-w", "%{url_effective}"], LATEST_URL)?;
-    let Some(remote) = version_from_url(&final_url) else {
-        return Ok(None); // belum ada rilis stabil
-    };
-    if !is_newer(&remote, local) {
-        return Ok(None);
-    }
-    log::info(&format!(
-        "versi baru {remote} tersedia (sekarang {local}), mengunduh"
-    ));
+    Ok(version_from_url(&final_url)
+        .filter(|remote| is_newer(remote, local))
+        .map(Stage::Available))
+}
 
-    let exe_part = dir.join("mashell-new.exe.part");
-    let sha_file = dir.join("mashell.exe.sha256");
+/// Unduh berkas rilis sesuai jenis pemasangan dan cocokkan SHA-256-nya.
+fn download(remote: &str) -> Result<(), String> {
+    let kind = Kind::current();
+    let asset = kind.asset();
+    let dir = update_dir().ok_or("folder update tidak bisa dibuat")?;
+    clear_pending();
+    let part = dir.join(format!("{}.part", kind.download_name()));
+    let sha_file = dir.join(format!("{asset}.sha256"));
     let max = MAX_BYTES.to_string();
-    let _ = fs::remove_file(&exe_part);
     curl(
-        &[
-            "-f",
-            "--max-filesize",
-            &max,
-            "-o",
-            &exe_part.to_string_lossy(),
-        ],
-        &format!("{DOWNLOAD_BASE}/v{remote}/mashell.exe"),
+        &["-f", "--max-filesize", &max, "-o", &part.to_string_lossy()],
+        &format!("{DOWNLOAD_BASE}/v{remote}/{asset}"),
     )?;
     curl(
         &[
@@ -315,19 +387,19 @@ pub fn check_and_download() -> Result<Option<String>, String> {
             "-o",
             &sha_file.to_string_lossy(),
         ],
-        &format!("{DOWNLOAD_BASE}/v{remote}/mashell.exe.sha256"),
+        &format!("{DOWNLOAD_BASE}/v{remote}/{asset}.sha256"),
     )?;
 
     let expected = parse_sha256_file(&fs::read_to_string(&sha_file).map_err(|e| e.to_string())?)
         .ok_or("isi berkas .sha256 tidak valid")?;
-    let size = fs::metadata(&exe_part).map_err(|e| e.to_string())?.len();
+    let size = fs::metadata(&part).map_err(|e| e.to_string())?.len();
     if !(MIN_BYTES..=MAX_BYTES).contains(&size) {
-        let _ = fs::remove_file(&exe_part);
+        let _ = fs::remove_file(&part);
         return Err(format!("ukuran unduhan tidak wajar: {size} byte"));
     }
-    let actual = sha256_file(&exe_part).map_err(|e| e.to_string())?;
+    let actual = sha256_file(&part).map_err(|e| e.to_string())?;
     if actual != expected {
-        let _ = fs::remove_file(&exe_part);
+        let _ = fs::remove_file(&part);
         return Err(format!(
             "SHA-256 tidak cocok (diharapkan {expected}, didapat {actual})"
         ));
@@ -335,35 +407,52 @@ pub fn check_and_download() -> Result<Option<String>, String> {
     let mut magic = [0u8; 2];
     {
         use io::Read;
-        fs::File::open(&exe_part)
+        fs::File::open(&part)
             .and_then(|mut f| f.read_exact(&mut magic))
             .map_err(|e| e.to_string())?;
     }
     if &magic != b"MZ" {
-        let _ = fs::remove_file(&exe_part);
+        let _ = fs::remove_file(&part);
         return Err("unduhan bukan berkas exe".into());
     }
-    let ready = dir.join("mashell-new.exe");
-    let _ = fs::remove_file(&ready);
-    fs::rename(&exe_part, &ready).map_err(|e| e.to_string())?;
+    fs::rename(&part, dir.join(kind.download_name())).map_err(|e| e.to_string())?;
     let meta_tmp = dir.join("pending.tmp");
     fs::write(&meta_tmp, format!("{remote}\n{expected}\n")).map_err(|e| e.to_string())?;
     fs::rename(&meta_tmp, dir.join("pending.txt")).map_err(|e| e.to_string())?;
     log::info(&format!(
-        "pembaruan {remote} terunduh dan terverifikasi, ditukar saat start berikutnya"
+        "pembaruan {remote} terunduh dan terverifikasi, menunggu konfirmasi"
     ));
-    Ok(Some(remote))
+    Ok(())
 }
 
-/// Jalankan cek di thread latar: sekali ~15 detik setelah start, lalu sehari sekali. Berhenti setelah
-/// ada pembaruan siap. `on_ready` dipanggil di thread latar dengan nomor versinya.
-pub fn start_background(on_ready: impl Fn(String) + Send + 'static) {
+fn ready_label(version: &str, kind: Kind) -> String {
+    match kind {
+        Kind::Installed => format!("Tutup & Pasang Sekarang ({version})"),
+        Kind::Portable => format!("Tutup & Perbarui ke {version}"),
+    }
+}
+
+fn stage() -> std::sync::MutexGuard<'static, Stage> {
+    STAGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Cek di thread latar: sekali ~15 detik setelah start, lalu sehari sekali. Berhenti setelah ada
+/// versi baru. `set_label` mengisi teks pil di bar.
+pub fn start_background(set_label: impl Fn(String) + Send + 'static) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(15));
         loop {
-            match check_and_download() {
-                Ok(Some(v)) => {
-                    on_ready(v);
+            match check() {
+                Ok(Some(found)) => {
+                    let label = match &found {
+                        Stage::Available(v) => format!("Update {v}: unduh"),
+                        Stage::Ready(v) => ready_label(v, Kind::current()),
+                        Stage::Idle | Stage::Downloading => return,
+                    };
+                    *stage() = found;
+                    set_label(label);
                     return;
                 }
                 Ok(None) => log::info("cek pembaruan: sudah versi terbaru"),
@@ -374,47 +463,78 @@ pub fn start_background(on_ready: impl Fn(String) + Send + 'static) {
     });
 }
 
-/// Panggil paling awal saat start. Hapus sisa `.old`, lalu tukar pembaruan tertunda bila ada dan
-/// jalankan exe baru. `true` bila exe baru sudah dijalankan dan proses ini harus langsung keluar.
-pub fn apply_pending_and_relaunch() -> bool {
+/// Pil pembaruan diklik. `true` bila pengguna sudah mengonfirmasi pemasangan dan Mashell harus keluar.
+pub fn on_click(set_label: impl Fn(String) + Send + 'static) -> bool {
+    let mut current = stage();
+    match current.clone() {
+        Stage::Available(version) => {
+            *current = Stage::Downloading;
+            drop(current);
+            set_label(format!("Mengunduh {version}..."));
+            std::thread::spawn(move || match download(&version) {
+                Ok(()) => {
+                    let label = ready_label(&version, Kind::current());
+                    *stage() = Stage::Ready(version);
+                    set_label(label);
+                }
+                Err(e) => {
+                    log::warn(&format!("unduh pembaruan gagal: {e}"));
+                    let label = format!("Unduh {version} gagal: coba lagi");
+                    *stage() = Stage::Available(version);
+                    set_label(label);
+                }
+            });
+            false
+        }
+        Stage::Ready(_) => {
+            APPLY_AFTER_EXIT.store(true, Ordering::SeqCst);
+            true
+        }
+        Stage::Idle | Stage::Downloading => false,
+    }
+}
+
+/// Panggil setelah event loop selesai dan appbar dilepas. Menjalankan Setup (versi terpasang) atau
+/// menukar exe (portable). Bila gagal, Mashell yang sekarang dijalankan lagi.
+pub fn apply_if_requested() {
+    if !APPLY_AFTER_EXIT.load(Ordering::SeqCst) {
+        return;
+    }
     let Ok(current) = std::env::current_exe() else {
-        return false;
+        return;
     };
-    if let Some(name) = current.file_name() {
-        let _ = fs::remove_file(current.with_file_name(format!("{}.old", name.to_string_lossy())));
-    }
-    let Some((version, sha, new_exe)) = read_pending() else {
-        return false;
+    let relaunch = || {
+        if std::process::Command::new(&current).spawn().is_err() {
+            log::warn("Mashell gagal dijalankan ulang");
+        }
     };
-    if !is_newer(&version, env!("CARGO_PKG_VERSION")) {
+    let Some((version, sha, file)) = read_pending() else {
+        log::warn("berkas pembaruan tidak ditemukan");
+        return relaunch();
+    };
+    if sha256_file(&file).ok().as_deref() != Some(sha.as_str()) {
+        log::warn("berkas pembaruan rusak (SHA-256 berubah), dibuang");
         clear_pending();
-        return false;
+        return relaunch();
     }
-    if sha256_file(&new_exe).ok().as_deref() != Some(sha.as_str()) {
-        log::warn("pembaruan tertunda rusak (SHA-256 berubah), dibuang");
-        clear_pending();
-        return false;
-    }
-    if let Err(e) = swap_in(&current, &new_exe) {
-        log::warn(&format!("gagal menukar exe ke versi {version}: {e}"));
-        return false;
-    }
-    clear_pending();
-    log::info(&format!(
-        "exe ditukar ke versi {version}, menjalankan ulang"
-    ));
-    std::process::Command::new(&current).spawn().is_ok()
-}
-
-/// Dari pil "Update" di bar: minta keluar, lalu `relaunch_if_requested` menjalankan versi baru.
-pub fn request_restart() {
-    RESTART_AFTER_EXIT.store(true, Ordering::SeqCst);
-}
-
-/// Panggil setelah event loop selesai dan appbar dilepas.
-pub fn relaunch_if_requested() {
-    if RESTART_AFTER_EXIT.load(Ordering::SeqCst) && !apply_pending_and_relaunch() {
-        log::warn("mulai ulang diminta tapi tidak ada pembaruan yang bisa ditukar");
+    match Kind::of(&current) {
+        Kind::Installed => {
+            log::info(&format!("menjalankan Setup versi {version}"));
+            if let Err(e) = std::process::Command::new(&file).args(SETUP_ARGS).spawn() {
+                log::warn(&format!("Setup gagal dijalankan: {e}"));
+                relaunch();
+            }
+        }
+        Kind::Portable => {
+            match swap_in(&current, &file) {
+                Ok(()) => {
+                    clear_pending();
+                    log::info(&format!("exe ditukar ke versi {version}"));
+                }
+                Err(e) => log::warn(&format!("gagal menukar exe ke versi {version}: {e}")),
+            }
+            relaunch();
+        }
     }
 }
 
@@ -513,6 +633,20 @@ mod tests {
         // Berkas baru tidak ada: exe tidak boleh rusak.
         assert!(swap_in(&cur, &dir.join("tidak-ada")).is_err());
         assert_eq!(fs::read(&cur).unwrap(), b"baru");
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn jenis_pemasangan_dari_uninstaller() {
+        let dir = std::env::temp_dir().join(format!("mashell-kind-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("mashell.exe");
+        assert_eq!(Kind::of(&exe), Kind::Portable);
+        fs::write(dir.join("unins000.exe"), b"x").unwrap();
+        assert_eq!(Kind::of(&exe), Kind::Installed);
+        assert_eq!(Kind::Installed.asset(), "Mashell-Setup.exe");
+        assert_eq!(Kind::Portable.download_name(), "mashell-new.exe");
         let _ = fs::remove_dir_all(dir);
     }
 }

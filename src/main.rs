@@ -46,6 +46,13 @@ fn open_or_log(target: &str) {
     }
 }
 
+/// Pengubah teks pil pembaruan, aman dipanggil dari thread latar.
+fn update_label(bar: slint::Weak<Bar>) -> impl Fn(String) + Send + 'static {
+    move |text| {
+        let _ = bar.upgrade_in_event_loop(move |bar| bar.set_update_text(text.into()));
+    }
+}
+
 /// Mode proses anak: pindai Start Menu dan ikon pin dock, tulis kedua cache, lalu keluar.
 fn build_cache() {
     let apps = win::shortcuts::scan_apps();
@@ -85,15 +92,21 @@ fn main() -> Result<(), slint::PlatformError> {
         build_cache();
         return Ok(());
     }
+    if std::env::args().any(|a| a == "--quit") {
+        // Minta instance yang berjalan keluar dengan rapi (appbar dilepas).
+        if !win::instance::request_quit(Duration::from_secs(5)) {
+            log::warn("--quit: instance lain belum keluar dalam 5 detik");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     if std::env::args().any(|a| a == "--debug-windows") {
         // Mode uji potongan 2 dock: hasilnya ada di mashell.log.
         win::windows_watch::run_diagnostic(30);
         return Ok(());
     }
-    // Pembaruan tertunda ditukar sebelum apa pun dibuat. Bila berhasil, exe baru sudah berjalan.
-    if update::apply_pending_and_relaunch() {
-        return Ok(());
-    }
+    // Sisa pembaruan dibersihkan setelah versi ini berjalan normal beberapa saat.
+    update::cleanup_later();
     // Apapun yang terjadi, jangan tinggalkan ruang layar yang "hilang".
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -112,18 +125,23 @@ fn main() -> Result<(), slint::PlatformError> {
     bar.on_volume_clicked(|| open_or_log("ms-settings:sound"));
     bar.on_notify_clicked(|| open_or_log("ms-actioncenter:"));
     bar.on_settings_clicked(|| open_or_log("ms-settings:"));
-    bar.on_update_clicked(|| {
-        update::request_restart();
-        quit();
+    let weak = bar.as_weak();
+    bar.on_update_clicked(move || {
+        if update::on_click(update_label(weak.clone())) {
+            quit();
+        }
     });
     if config::load_check_updates() {
-        let weak = bar.as_weak();
-        update::start_background(move |version| {
-            let _ = weak.upgrade_in_event_loop(move |bar| {
-                bar.set_update_text(format!("Update {version}: mulai ulang").into());
-            });
-        });
+        update::start_background(update_label(bar.as_weak()));
     }
+    // `mashell --quit` dan installer (D43), serta WM_CLOSE: keluar lewat jalur normal.
+    win::instance::listen(|| {
+        let _ = slint::invoke_from_event_loop(quit);
+    });
+    bar.window().on_close_requested(|| {
+        quit();
+        slint::CloseRequestResponse::HideWindow
+    });
 
     let user = win::sysinfo::user_name();
     launcher::init(&user)?;
@@ -196,6 +214,6 @@ fn main() -> Result<(), slint::PlatformError> {
     dock::shutdown();
     win::appbar::unregister();
     log::info("Mashell selesai");
-    update::relaunch_if_requested();
+    update::apply_if_requested();
     result
 }

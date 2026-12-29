@@ -20,7 +20,19 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
+Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+
+## [0.1.4] - 2026-12-29
+
+### Diperbaiki
+- Uninstall atau pasang ulang tidak lagi meninggalkan ruang kosong di atas layar: installer meminta Mashell keluar dengan rapi (appbar dilepas) sebelum mematikan paksa (D43).
+
+### Diubah
+- Pembaruan tidak lagi diunduh atau dipasang otomatis: klik pil untuk mengunduh, klik lagi untuk memasang. Versi terpasang memakai Setup senyap, versi portable menukar exe (D41).
+- Sisa pembaruan (`.old`, `.new`, folder `update`) dibersihkan setelah versi baru berjalan.
+
 ### Ditambahkan
+- Argumen `--quit`.
 - Installer `Mashell-Setup.exe` (Inno Setup, per-pengguna tanpa admin) dengan uninstaller dan opsi autostart; versi portable tetap ada (D40, D42).
 
 ### CI
@@ -29,8 +41,6 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ### Dokumen
 - `docs/riset/`: bahan riset per fitur dengan daftar periksa (belum lengkap, lihat indeksnya).
-
-Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
 
 ## [0.1.3] - 2026-12-27
 

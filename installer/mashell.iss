@@ -57,11 +57,43 @@ Type: dirifempty; Name: "{app}"
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
 
+{ Sinyal keluar (D43). Nama event harus sama dengan src/win/instance.rs. Dinyalakan langsung dari
+  sini, bukan lewat "mashell.exe --quit", karena exe lama tidak mengenal argumen itu. }
+function OpenEvent(DesiredAccess: Cardinal; InheritHandle: BOOL; Name: String): THandle;
+  external 'OpenEventW@kernel32.dll stdcall';
+function SetEvent(Handle: THandle): BOOL;
+  external 'SetEvent@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+procedure RequestQuit;
+var
+  Handle: THandle;
+  I: Integer;
+begin
+  Handle := OpenEvent($0002, False, 'Local\MashellQuit');
+  if Handle = 0 then
+    Exit;
+  SetEvent(Handle);
+  CloseHandle(Handle);
+  { Tunggu sampai 5 detik: event hilang saat prosesnya selesai. }
+  for I := 1 to 50 do
+  begin
+    Sleep(100);
+    Handle := OpenEvent($0002, False, 'Local\MashellQuit');
+    if Handle = 0 then
+      Break;
+    CloseHandle(Handle);
+  end;
+end;
+
 procedure StopMashell;
 var
   Code: Integer;
 begin
-  { Gagal karena tidak ada proses bukan masalah, jadi kode keluar diabaikan. }
+  RequestQuit;
+  Sleep(500);
+  { Cadangan bila masih ada yang tersisa. Gagal karena tidak ada proses bukan masalah. }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM mashell.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Sleep(500);
 end;

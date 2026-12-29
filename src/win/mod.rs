@@ -6,6 +6,8 @@ pub mod appbar;
 #[cfg(windows)]
 pub mod hotkey;
 #[cfg(windows)]
+pub mod instance;
+#[cfg(windows)]
 pub mod power;
 #[cfg(windows)]
 pub mod shell;
