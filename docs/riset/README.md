@@ -1,5 +1,9 @@
 # docs/riset — Indeks bahan riset
 
+> **DIABAIKAN DULU (keputusan Andra, 29 Des 2026).** Jangan baca folder ini kecuali Andra memintanya: terlalu boros limit dan
+> membuat pengerjaan tidak maju. Rujukan fitur yang dipakai sekarang: `../RISET-FITUR.md` (bagian yang relevan saja).
+> Riset lanjutan (bagian "Belum diriset" dan "Kurang dalam") hanya satu file per sesi, dan setelah Andra memberi izin.
+
 Bahan riset, BUKAN keputusan (keputusan tetap di `../DECISIONS.md`). Disusun 27-28 Des 2026. Belum diperiksa ulang silang dan belum ada yang diuji di Windows.
 
 ## Cara pakai
@@ -24,7 +28,7 @@ Penanda `[perlu uji]` dan `[belum terverifikasi]` belum boleh dianggap fakta.
 | seelen-ui.md | SEELEN | Seelen UI |
 | perbandingan-shell-lain.md | BAND | Shell dan dock lain |
 
-Riset lama untuk temuan uji 0.1.3: `../RISET-FITUR.md`.
+Rujukan fitur yang aktif dipakai (temuan uji 0.1.3): `../RISET-FITUR.md`.
 
 ## Belum diriset
 - [ ] ketahanan-shell.md (RESI): sembunyikan taskbar, restart Explorer, DPI/monitor, sleep, satu instans, mode aman
