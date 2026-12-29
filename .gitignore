@@ -1,8 +1,27 @@
+# Rust / Cargo
 /target
 **/*.rs.bk
+
+# Python (skrip CI)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Log dan berkas sementara
 *.log
+*.tmp
+*.bak
+*.old
+
+# IDE / Editor
 .vs/
 .idea/
+.vscode/
+
+# Sistem operasi
+Thumbs.db
+Desktop.ini
+.DS_Store
 
 # Hasil bungkus lokal
 /dist
