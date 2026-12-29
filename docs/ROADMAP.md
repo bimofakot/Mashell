@@ -61,12 +61,13 @@ Selesai bila: dock tampil di atas taskbar Windows yang di-auto-hide, penanda akt
 
 ## Tahap 3.5 — Installer dan uninstaller (diprioritaskan sebelum 3b, D39)
 
-Permintaan Andra, 29 Des 2026: installer dan uninstaller dikerjakan SEBELUM Tahap 3b supaya aplikasinya jelas bentuknya, sekaligus merapikan alur pembaruan. Status: **baru direncanakan, belum ada kode**. Dimulai setelah Andra menjawab Q24, Q25, Q26 (DECISIONS.md). Satu butir (atau satu kelompok kecil) satu branch satu PR; perubahan CI dan skrip lewat PR (bukan push langsung ke `main`).
+Permintaan Andra, 29 Des 2026: installer dan uninstaller dikerjakan SEBELUM Tahap 3b supaya aplikasinya jelas bentuknya, sekaligus merapikan alur pembaruan. Status: **rancangan diputuskan (D40 sampai D42), belum ada kode**. Satu butir (atau satu kelompok kecil) satu branch satu PR; perubahan CI dan skrip lewat PR (bukan push langsung ke `main`).
 
-- [ ] **Putuskan rancangan dulu** (tanpa kode): Q24 (alat installer), Q25 (cara pembaruan setelah ada installer), Q26 (nasib data pengguna saat uninstall). Cek dokumentasi Inno Setup terbaru dan apakah `ISCC.exe` tersedia di runner CI sebelum menulis skrip (AGENTS.md aturan 9).
-- [ ] **Installer**: satu `.exe` (usul Inno Setup), bawaan per-pengguna di `%LOCALAPPDATA%\Programs\Mashell` tanpa admin (aturan 10), pilih folder pasang, opsi autostart (opt-in, D27), entri Tambah/Hapus Program dengan nomor versi. Dibuat otomatis di `release.yml` dan dilampirkan di rilis dengan berkas `.sha256`. `.exe` mandiri (D33) tetap dipertahankan kecuali Andra memutuskan lain.
+- [x] **Putuskan rancangan dulu** (D40 sampai D42). Runner CI Windows sudah membawa Inno Setup 6.7.1 (dicek 29 Des 2026), jadi tidak perlu diunduh.
+- [ ] **Installer** (D40): Inno Setup, per-pengguna tanpa admin, opsi autostart (opt-in, D27), pintasan, entri Tambah/Hapus Program. Dikompilasi di job `build` `ci.yml` (Windows); `release.yml` hanya melampirkan Setup.exe + `.sha256` di samping `mashell.exe` (rilis tidak build ulang).
 - [ ] **Uninstaller**: hentikan proses Mashell yang berjalan, pulihkan taskbar (`--restore-taskbar`, D26), hapus nilai autostart di `HKCU\...\Run`, hapus berkas program, dan hapus entri Tambah/Hapus Program. Data di `%LOCALAPPDATA%\Mashell\` (config, log, cache) sesuai jawaban Q26.
-- [ ] **Merapikan pembaruan**: Andra mengonfirmasi penukaran exe 0.1.3 berhasil dan `mashell.exe.old` muncul di folder exe. Rapikan sisa pembaruan: hapus `mashell.exe.old` setelah versi baru berjalan normal, bersihkan `update\` dan `pending.txt` setelah penukaran, dan pastikan pembaruan menukar exe di folder pasang (bukan salinan lain). Cakupan sesuai Q25.
+- [ ] **Alur pembaruan baru** (D41): cek dan beri tahu saja; versi terpasang lewat Setup senyap setelah konfirmasi, versi portable tukar exe setelah konfirmasi.
+- [ ] **Merapikan pembaruan**: hapus `mashell.exe.old` setelah versi baru berjalan normal, bersihkan `update\` dan `pending.txt`.
 - [ ] **Uji di Windows (Andra)**: pasang bersih; pasang ulang di atas versi lama; jalankan pembaruan otomatis dari versi terpasang; uninstall lalu cek tidak ada sisa (proses, nilai `Run`, berkas program, taskbar Windows normal kembali).
 - [ ] README: panduan pasang dan hapus (menggantikan butir terkait di Tahap 5).
 
