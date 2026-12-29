@@ -20,7 +20,14 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
-Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+Rencana: spike AUMID untuk pemisahan PWA (Q18), widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+
+## [0.1.6] - 2026-12-29
+
+### Diperbaiki
+- Klik ikon Recycle Bin di dock saat jendelanya sedang di depan kini meminimalkannya.
+- Pin bawaan tidak lagi menyertakan `notepad.exe` (hanya File Explorer dan Command Prompt).
+- Shortcut di installer menambahkan `WorkingDir: "{app}"` dan kegagalan `SetWindowPos` pada appbar dicatat ke log.
 
 ## [0.1.5] - 2026-12-29
 
