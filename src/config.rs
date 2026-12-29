@@ -48,6 +48,171 @@ fn config_path() -> Option<PathBuf> {
     Some(PathBuf::from(base).join("Mashell").join("config.toml"))
 }
 
+fn pins_path() -> Option<PathBuf> {
+    let base = std::env::var_os("APPDATA")?;
+    Some(PathBuf::from(base).join("Mashell").join("pins.toml"))
+}
+
+/// Isi berkas terpisah `pins.toml` (D45 / Q17). Daftar dock dan launcher dipisah.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PinsFile {
+    /// True bila pengguna pernah mengubah pin dock dari UI (bahkan bila hasilnya kosong).
+    pub dock_managed: bool,
+    pub dock: Vec<Pin>,
+    pub launcher: Vec<Pin>,
+}
+
+/// Urai teks `pins.toml`.
+pub fn parse_pins_file(text: &str) -> (PinsFile, Vec<String>) {
+    let mut out = PinsFile::default();
+    let mut problems = Vec::new();
+    enum Section {
+        Top,
+        Dock,
+        Launcher,
+        Other,
+    }
+    let mut section = Section::Top;
+    let mut cur: Option<(Option<String>, Option<String>, usize)> = None;
+
+    fn finish(
+        cur: &mut Option<(Option<String>, Option<String>, usize)>,
+        target_vec: Option<&mut Vec<Pin>>,
+        problems: &mut Vec<String>,
+    ) {
+        if let Some((name, target, line)) = cur.take() {
+            match (name, target) {
+                (name, Some(target)) if !target.is_empty() => {
+                    if let Some(vec) = target_vec {
+                        let name = name
+                            .filter(|n| !n.is_empty())
+                            .unwrap_or_else(|| target.clone());
+                        vec.push(Pin { name, target });
+                    }
+                }
+                _ => problems.push(format!("pin di baris {line} tidak punya `target`")),
+            }
+        }
+    }
+
+    for (i, raw) in text.lines().enumerate() {
+        let line_no = i + 1;
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.starts_with('[') {
+            let dest = match section {
+                Section::Dock => Some(&mut out.dock),
+                Section::Launcher => Some(&mut out.launcher),
+                _ => None,
+            };
+            finish(&mut cur, dest, &mut problems);
+            section = match line {
+                "[[dock]]" => {
+                    out.dock_managed = true;
+                    Section::Dock
+                }
+                "[[launcher]]" => Section::Launcher,
+                _ => Section::Other,
+            };
+            if matches!(section, Section::Dock | Section::Launcher) {
+                cur = Some((None, None, line_no));
+            }
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            problems.push(format!("baris {line_no} bukan `kunci = nilai`"));
+            continue;
+        };
+        let key = key.trim();
+        let value = value.trim();
+        if matches!(section, Section::Top) {
+            if key == "dock_managed" {
+                let v = value.split('#').next().unwrap_or("").trim();
+                out.dock_managed = v == "true";
+            }
+            continue;
+        }
+        let Some(entry) = cur.as_mut() else { continue };
+        let Some(s) = parse_string(value) else {
+            problems.push(format!("baris {line_no}: nilai `{key}` harus string"));
+            continue;
+        };
+        match key {
+            "name" => entry.0 = Some(s),
+            "target" => entry.1 = Some(s),
+            _ => {}
+        }
+    }
+    let dest = match section {
+        Section::Dock => Some(&mut out.dock),
+        Section::Launcher => Some(&mut out.launcher),
+        _ => None,
+    };
+    finish(&mut cur, dest, &mut problems);
+    (out, problems)
+}
+
+fn escape_toml_string(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// Format `PinsFile` ke teks TOML.
+pub fn format_pins_file(file: &PinsFile) -> String {
+    let mut out = String::from(
+        "# Berkas ini dikelola otomatis oleh UI Mashell (Q17 / D45).\n# Sunting pin manual sebaiknya di config.toml bila berkas ini belum ada.\n",
+    );
+    if file.dock_managed {
+        out.push_str("dock_managed = true\n");
+    }
+    for p in &file.dock {
+        out.push_str("\n[[dock]]\nname = ");
+        out.push_str(&escape_toml_string(&p.name));
+        out.push_str("\ntarget = ");
+        out.push_str(&escape_toml_string(&p.target));
+        out.push('\n');
+    }
+    for p in &file.launcher {
+        out.push_str("\n[[launcher]]\nname = ");
+        out.push_str(&escape_toml_string(&p.name));
+        out.push_str("\ntarget = ");
+        out.push_str(&escape_toml_string(&p.target));
+        out.push('\n');
+    }
+    out
+}
+
+/// Simpan daftar pin dock ke `%APPDATA%\Mashell\pins.toml` tanpa menyentuh `config.toml`
+/// dan tanpa menghapus daftar `[[launcher]]` yang sudah ada.
+pub fn save_dock_pins(pins: &[Pin]) -> Result<(), String> {
+    let Some(path) = pins_path() else {
+        return Err("APPDATA tidak tersedia".into());
+    };
+    let mut data = std::fs::read_to_string(&path)
+        .map(|t| parse_pins_file(&t).0)
+        .unwrap_or_default();
+    data.dock_managed = true;
+    data.dock = pins.to_vec();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("gagal buat folder: {e}"))?;
+    }
+    std::fs::write(&path, format_pins_file(&data))
+        .map_err(|e| format!("gagal menulis {}: {e}", path.display()))
+}
+
 /// Buang pin bawaan yang programnya tidak ada di PC ini (mis. `notepad.exe` yang sudah dilepas).
 /// Hanya untuk bawaan: pin dari config pengguna tetap tampil agar salah ketik terlihat.
 fn available_pins(pins: Vec<Pin>, dirs: &[PathBuf]) -> Vec<Pin> {
@@ -72,9 +237,20 @@ fn installed_default_pins() -> Vec<Pin> {
     available_pins(default_pins(), &crate::dock_model::search_dirs())
 }
 
-/// Baca daftar pin. Mengembalikan pin bawaan bila file tidak ada, tidak terbaca,
-/// atau tidak berisi satu pin pun yang valid. Baris yang salah dilewati dan dicatat ke log.
+/// Baca daftar pin dock. Memprioritaskan `pins.toml` (jika `dock_managed = true`, termasuk bila
+/// kosong). Bila tidak ada, jatuh kembali ke `config.toml`, lalu ke pin bawaan.
 pub fn load_pins() -> Vec<Pin> {
+    if let Some(path) = pins_path()
+        && let Ok(text) = std::fs::read_to_string(&path)
+    {
+        let (pf, problems) = parse_pins_file(&text);
+        for p in &problems {
+            crate::log::warn(&format!("pins.toml: {p}"));
+        }
+        if pf.dock_managed {
+            return pf.dock;
+        }
+    }
     let Some(path) = config_path() else {
         return installed_default_pins();
     };
@@ -90,6 +266,84 @@ pub fn load_pins() -> Vec<Pin> {
     } else {
         pins
     }
+}
+
+/// Mode visibilitas dock (D47 / Q19).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DockMode {
+    /// Selalu tampil di bawah layar.
+    Always,
+    /// Smart auto-hide (intellihide): sembunyi bila ada jendela menutupi dock atau layar penuh.
+    #[default]
+    Intellihide,
+    /// Selalu sembunyi, muncul saat kursor diarahkan ke tepi bawah layar.
+    AutoHide,
+}
+
+/// Baca `dock_mode` dari bagian atas `config.toml`. Bawaan: `intellihide` (D47).
+pub fn load_dock_mode() -> DockMode {
+    let Some(path) = config_path() else {
+        return DockMode::default();
+    };
+    std::fs::read_to_string(path)
+        .map(|t| parse_dock_mode(&t))
+        .unwrap_or_default()
+}
+
+pub fn parse_dock_mode(text: &str) -> DockMode {
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') {
+            break;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if key.trim() == "dock_mode" {
+            let v = value
+                .split('#')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .trim_matches('"')
+                .trim_matches('\'')
+                .to_ascii_lowercase();
+            return match v.as_str() {
+                "always" => DockMode::Always,
+                "auto_hide" | "autohide" | "auto-hide" => DockMode::AutoHide,
+                "intellihide" | "smart" => DockMode::Intellihide,
+                _ => DockMode::default(),
+            };
+        }
+    }
+    DockMode::default()
+}
+
+/// Apakah topbar otomatis sembunyi saat aplikasi layar penuh aktif (D47 / Q19). Bawaan: `true`.
+pub fn load_topbar_hide_fullscreen() -> bool {
+    let Some(path) = config_path() else {
+        return true;
+    };
+    std::fs::read_to_string(path)
+        .map(|t| parse_topbar_hide_fullscreen(&t))
+        .unwrap_or(true)
+}
+
+pub fn parse_topbar_hide_fullscreen(text: &str) -> bool {
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.starts_with('[') {
+            break;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if key.trim() == "topbar_hide_fullscreen" {
+            let v = value.split('#').next().unwrap_or("").trim();
+            return v != "false";
+        }
+    }
+    true
 }
 
 /// Apakah cek pembaruan aktif (D35). Bawaan aktif; matikan dengan `check_updates = false` di bagian
@@ -221,6 +475,31 @@ fn parse_string(v: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn dock_mode_dan_topbar_fullscreen_default_dan_parse() {
+        assert_eq!(parse_dock_mode(""), DockMode::Intellihide);
+        assert_eq!(parse_dock_mode("dock_mode = \"always\""), DockMode::Always);
+        assert_eq!(
+            parse_dock_mode("dock_mode = \"auto_hide\" # sembunyi"),
+            DockMode::AutoHide
+        );
+        assert_eq!(
+            parse_dock_mode("dock_mode = 'intellihide'"),
+            DockMode::Intellihide
+        );
+        assert_eq!(
+            parse_dock_mode("[[pin]]\ndock_mode = \"always\""),
+            DockMode::Intellihide
+        );
+        assert!(parse_topbar_hide_fullscreen(""));
+        assert!(!parse_topbar_hide_fullscreen(
+            "topbar_hide_fullscreen = false"
+        ));
+        assert!(parse_topbar_hide_fullscreen(
+            "[[pin]]\ntopbar_hide_fullscreen = false"
+        ));
+    }
+
+    #[test]
     fn check_updates_bawaan_aktif_dan_bisa_dimatikan() {
         use super::parse_check_updates as p;
         assert!(p(""));
@@ -297,5 +576,38 @@ target = "C:\\Program Files\\Google\\chrome.exe"  # path
         let names: Vec<_> = left.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["Command Prompt"]);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn pins_file_roundtrip_dock_dan_launcher_terpisah() {
+        let original = PinsFile {
+            dock_managed: true,
+            dock: vec![Pin {
+                name: "File Explorer".into(),
+                target: r"C:\Windows\explorer.exe".into(),
+            }],
+            launcher: vec![Pin {
+                name: "Notepad".into(),
+                target: "notepad.exe".into(),
+            }],
+        };
+        let text = format_pins_file(&original);
+        let (parsed, problems) = parse_pins_file(&text);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(parsed, original);
+    }
+
+    #[test]
+    fn pins_file_dock_managed_bisa_kosong() {
+        let original = PinsFile {
+            dock_managed: true,
+            dock: Vec::new(),
+            launcher: Vec::new(),
+        };
+        let text = format_pins_file(&original);
+        let (parsed, problems) = parse_pins_file(&text);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(parsed.dock_managed);
+        assert!(parsed.dock.is_empty());
     }
 }

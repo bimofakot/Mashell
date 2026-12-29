@@ -7,10 +7,59 @@
 //!   (yang berubah tiap fokus pindah).
 
 use crate::appcache::AppRaw;
-use crate::config::Pin;
+use crate::config::{DockMode, Pin};
 use crate::win::window_filter::pin_matches;
 use crate::win::windows_watch::AppWindow;
 use std::path::{Path, PathBuf};
+
+/// Persegi panjang layar dalam piksel fisik.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ScreenRect {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+/// Apakah dua persegi panjang saling tumpang tindih.
+pub fn rects_overlap(a: ScreenRect, b: ScreenRect) -> bool {
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+}
+
+/// Keputusan apakah dock perlu disembunyikan (D47 / Q19).
+pub fn should_hide_dock(
+    mode: DockMode,
+    dock_rect: ScreenRect,
+    window_rects: &[ScreenRect],
+    fullscreen_active: bool,
+    cursor_at_edge: bool,
+) -> bool {
+    if cursor_at_edge {
+        return false;
+    }
+    match mode {
+        DockMode::Always => false,
+        DockMode::AutoHide => true,
+        DockMode::Intellihide => {
+            fullscreen_active || window_rects.iter().any(|&r| rects_overlap(dock_rect, r))
+        }
+    }
+}
+
+/// Pisahkan jendela Recycle Bin dari daftar jendela aplikasi lain (Q20 / D48),
+/// supaya ikon Recycle Bin melacak status aktifnya sendiri dan tidak dihitung sebagai File Explorer.
+pub fn partition_recycle_bin(windows: &[AppWindow]) -> (Vec<AppWindow>, Vec<isize>) {
+    let mut others = Vec::with_capacity(windows.len());
+    let mut bin_hwnds = Vec::new();
+    for w in windows {
+        if is_recycle_bin_title(&w.title) {
+            bin_hwnds.push(w.hwnd);
+        } else {
+            others.push(w.clone());
+        }
+    }
+    (others, bin_hwnds)
+}
 
 /// Satu ikon di dock.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,6 +68,8 @@ pub struct Slot {
     pub pin: Option<usize>,
     /// Nama tampilan (nama pin, atau nama exe untuk aplikasi lain).
     pub name: String,
+    /// Path exe / target pin (dipakai menu klik kanan untuk Pin / Buka jendela baru). Kosong bila tak terbaca.
+    pub target: String,
     /// Jumlah jendela terbuka. 0 berarti pin yang belum berjalan.
     pub count: usize,
     /// Salah satu jendelanya sedang jadi latar depan.
@@ -76,6 +127,7 @@ pub struct DockState {
 struct Other {
     key: String,
     name: String,
+    target: String,
     hwnds: Vec<isize>,
     active: bool,
 }
@@ -90,7 +142,24 @@ fn exe_stem(exe: &str) -> String {
 
 /// Apakah AUMID menandakan jendela PWA/web app berbasis Chromium (mis. `Chrome._crx_<id>`).
 pub fn is_pwa_aumid(aumid: &str) -> bool {
-    aumid.to_ascii_lowercase().contains("._crx_")
+    pwa_app_id(aumid).is_some()
+}
+
+/// Ekstrak app-id dari AUMID PWA berbasis Chromium (mis. `Chrome._crx_abc123` -> `Some("abc123")`).
+pub fn pwa_app_id(aumid: &str) -> Option<&str> {
+    let lower = aumid.to_ascii_lowercase();
+    let idx = lower.find("._crx_")?;
+    let start = idx + "._crx_".len();
+    let raw = &aumid[start..];
+    // Ambil bagian app-id sebelum spasi/pemisah lain bila ada.
+    let id = raw.split_whitespace().next().unwrap_or(raw).trim();
+    (!id.is_empty()).then_some(id)
+}
+
+/// Target peluncuran untuk PWA Chromium (path exe ber-kutip + `--app-id=<id>`).
+pub fn pwa_target(exe: &str, aumid: &str) -> Option<String> {
+    let id = pwa_app_id(aumid)?.to_ascii_lowercase();
+    Some(format!("\"{exe}\" --app-id={id}"))
 }
 
 impl DockState {
@@ -101,6 +170,7 @@ impl DockState {
             .map(|(i, p)| Slot {
                 pin: Some(i),
                 name: p.name.clone(),
+                target: p.target.clone(),
                 count: 0,
                 active: false,
                 hwnds: Vec::new(),
@@ -119,8 +189,8 @@ impl DockState {
             }
             // Exe tidak terbaca (proses berhak admin): jangan digabung, tiap jendela berdiri sendiri.
             // PWA berbasis Chromium dipisah per kombinasi exe + AUMID agar tidak menyatu dengan browser.
-            let (key, name) = if w.exe.is_empty() {
-                (format!("hwnd:{}", w.hwnd), w.title.clone())
+            let (key, name, target) = if w.exe.is_empty() {
+                (format!("hwnd:{}", w.hwnd), w.title.clone(), String::new())
             } else if is_pwa {
                 let exe_key = w.exe.replace('/', "\\").to_ascii_lowercase();
                 let aumid_key = w.aumid.to_ascii_lowercase();
@@ -129,11 +199,13 @@ impl DockState {
                 } else {
                     w.title.clone()
                 };
-                (format!("{exe_key}\0{aumid_key}"), display)
+                let target = pwa_target(&w.exe, &w.aumid).unwrap_or_else(|| w.exe.clone());
+                (format!("{exe_key}\0{aumid_key}"), display, target)
             } else {
                 (
                     w.exe.replace('/', "\\").to_ascii_lowercase(),
                     exe_stem(&w.exe),
+                    w.exe.clone(),
                 )
             };
             match others.iter_mut().find(|o| o.key == key) {
@@ -144,6 +216,7 @@ impl DockState {
                 None => others.push(Other {
                     key,
                     name,
+                    target,
                     hwnds: vec![w.hwnd],
                     active: is_fg,
                 }),
@@ -162,6 +235,7 @@ impl DockState {
                 slots.push(Slot {
                     pin: None,
                     name: o.name.clone(),
+                    target: o.target.clone(),
                     count: o.hwnds.len(),
                     active: o.active,
                     hwnds: o.hwnds.clone(),
@@ -366,6 +440,7 @@ mod tests {
         let kosong = Slot {
             pin: None,
             name: "x".into(),
+            target: String::new(),
             count: 0,
             active: false,
             hwnds: Vec::new(),
@@ -438,6 +513,83 @@ mod tests {
     }
 
     #[test]
+    fn should_hide_dock_semua_mode() {
+        let dock = ScreenRect {
+            left: 500,
+            top: 1000,
+            right: 900,
+            bottom: 1072,
+        };
+        let overlap = ScreenRect {
+            left: 400,
+            top: 200,
+            right: 1000,
+            bottom: 1050,
+        };
+        let apart = ScreenRect {
+            left: 0,
+            top: 0,
+            right: 400,
+            bottom: 500,
+        };
+        assert!(!should_hide_dock(
+            DockMode::Always,
+            dock,
+            &[overlap],
+            true,
+            false
+        ));
+        assert!(should_hide_dock(
+            DockMode::AutoHide,
+            dock,
+            &[],
+            false,
+            false
+        ));
+        assert!(!should_hide_dock(DockMode::AutoHide, dock, &[], true, true));
+        assert!(!should_hide_dock(
+            DockMode::Intellihide,
+            dock,
+            &[apart],
+            false,
+            false
+        ));
+        assert!(should_hide_dock(
+            DockMode::Intellihide,
+            dock,
+            &[overlap],
+            false,
+            false
+        ));
+        assert!(should_hide_dock(
+            DockMode::Intellihide,
+            dock,
+            &[],
+            true,
+            false
+        ));
+        assert!(!should_hide_dock(
+            DockMode::Intellihide,
+            dock,
+            &[overlap],
+            true,
+            true
+        ));
+    }
+
+    #[test]
+    fn recycle_bin_dipisahkan_dari_file_explorer() {
+        let w = [
+            win_aumid(1, "Documents", r"C:\Windows\explorer.exe", ""),
+            win_aumid(2, "Recycle Bin", r"C:\Windows\explorer.exe", ""),
+        ];
+        let (others, bins) = partition_recycle_bin(&w);
+        assert_eq!(others.len(), 1);
+        assert_eq!(others[0].hwnd, 1);
+        assert_eq!(bins, vec![2]);
+    }
+
+    #[test]
     fn pwa_dipisah_dari_browser_dan_pwa_sama_tetap_digabung() {
         let mut st = DockState::default();
         let w = [
@@ -463,9 +615,11 @@ mod tests {
             (s[2].name.as_str(), s[2].count, s[2].active),
             ("App A", 2, false)
         );
+        assert_eq!(s[2].target, r#""C:\Chrome\chrome.exe" --app-id=aaa"#);
         assert_eq!(
             (s[3].name.as_str(), s[3].count, s[3].active),
             ("App B", 1, true)
         );
+        assert_eq!(s[3].target, r#""C:\Chrome\chrome.exe" --app-id=bbb"#);
     }
 }

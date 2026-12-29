@@ -12,7 +12,7 @@
 use super::window_filter::{WinInfo, is_app_window};
 use std::cell::RefCell;
 use std::ffi::c_void;
-use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
 use windows::Win32::System::Com::CoTaskMemFree;
@@ -28,9 +28,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EnumWindows,
     GW_OWNER, GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
     GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MSG, OBJID_WINDOW,
-    PM_REMOVE, PeekMessageW, SW_MINIMIZE, SW_RESTORE, SetForegroundWindow, ShowWindow,
-    TranslateMessage, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_EX_APPWINDOW,
-    WS_EX_TOOLWINDOW,
+    PM_REMOVE, PeekMessageW, PostMessageW, SW_MINIMIZE, SW_RESTORE, SetForegroundWindow,
+    ShowWindow, TranslateMessage, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_CLOSE,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 use windows::core::{BOOL, PWSTR};
 
@@ -162,6 +162,14 @@ pub fn minimize(h: isize) {
     // SAFETY: `h` adalah HWND jendela orang lain, panggilan gagal dengan aman bila sudah tidak ada.
     unsafe {
         let _ = ShowWindow(hwnd(h), SW_MINIMIZE);
+    }
+}
+
+/// Kirim `WM_CLOSE` ke jendela secara halus (aplikasi masih sempat menanyakan simpan dokumen).
+pub fn close_window(h: isize) {
+    // SAFETY: `h` adalah HWND jendela orang lain, panggilan gagal dengan aman bila sudah tidak ada.
+    unsafe {
+        let _ = PostMessageW(Some(hwnd(h)), WM_CLOSE, WPARAM(0), LPARAM(0));
     }
 }
 

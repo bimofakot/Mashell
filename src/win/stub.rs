@@ -23,6 +23,13 @@ pub mod window {
         false
     }
     pub fn bring_to_front(_hwnd: isize) {}
+    pub fn cursor_pos() -> Option<(i32, i32)> {
+        None
+    }
+    pub fn window_rect(_hwnd: isize) -> Option<(i32, i32, i32, i32)> {
+        None
+    }
+    pub fn set_visible(_hwnd: isize, _visible: bool) {}
 }
 
 pub mod instance {
@@ -49,10 +56,18 @@ pub mod shell {
     pub fn recycle_bin_items() -> Option<u64> {
         None
     }
+    pub fn empty_recycle_bin(_owner_hwnd: isize) {}
+    pub fn start_recycle_bin_watch(_on_change: impl Fn() + Send + 'static) -> bool {
+        false
+    }
+    pub fn stop_recycle_bin_watch() {}
     pub fn spawn_self_hidden(_arg: &str) -> Option<std::process::Child> {
         None
     }
     pub fn run_hidden(_program: &str, _args: &[&str]) -> Option<(bool, String)> {
+        None
+    }
+    pub fn show_popup_menu(_owner_hwnd: isize, _items: &[(u32, &str, bool)]) -> Option<u32> {
         None
     }
 }
@@ -119,6 +134,7 @@ pub mod windows_watch {
     }
     pub fn activate(_hwnd: isize) {}
     pub fn minimize(_hwnd: isize) {}
+    pub fn close_window(_hwnd: isize) {}
     pub fn start(_on_event: impl Fn() + 'static) -> usize {
         0
     }

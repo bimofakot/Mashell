@@ -20,6 +20,7 @@ export struct DockItem {
 component DockCell inherits Rectangle {
     in property <DockItem> item;
     callback clicked();
+    callback right-clicked();
     width: 44px;
     height: 56px;
     background: touch.has-hover ? #ffffff14 : transparent;
@@ -114,6 +115,11 @@ component DockCell inherits Rectangle {
         clicked => {
             root.clicked();
         }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.right-clicked();
+            }
+        }
     }
 }
 
@@ -125,6 +131,7 @@ export component Dock inherits Window {
     preferred-height: 56px;
     in property <[DockItem]> items;
     callback item-clicked(int);
+    callback item-right-clicked(int);
 
     Rectangle {
         background: #1a1a1ad9;
@@ -139,6 +146,9 @@ export component Dock inherits Window {
                 item: item;
                 clicked => {
                     root.item-clicked(idx);
+                }
+                right-clicked => {
+                    root.item-right-clicked(idx);
                 }
             }
         }
