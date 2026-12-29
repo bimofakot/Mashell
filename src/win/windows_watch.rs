@@ -14,11 +14,15 @@ use std::cell::RefCell;
 use std::ffi::c_void;
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
+use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
 use windows::Win32::System::Threading::{
     GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
+use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DispatchMessageW, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE,
     EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EnumWindows,
@@ -239,6 +243,27 @@ pub fn stop() {
     ON_EVENT.with(|cell| *cell.borrow_mut() = None);
 }
 
+/// Baca AppUserModelID (AUMID) sebuah jendela untuk spike pemisahan PWA (Q18).
+/// Mengembalikan string kosong bila jendela tidak memiliki AUMID atau gagal dibaca.
+pub fn aumid_of(h: isize) -> String {
+    // SAFETY: `hwnd(h)` diteruskan ke `SHGetPropertyStoreForWindow`, properti `PKEY_AppUserModel_ID`
+    // dibaca lokal, dan string hasil `PropVariantToStringAlloc` dibebaskan dengan `CoTaskMemFree`.
+    unsafe {
+        let Ok(store) = SHGetPropertyStoreForWindow::<IPropertyStore>(hwnd(h)) else {
+            return String::new();
+        };
+        let Ok(pv) = store.GetValue(&PKEY_AppUserModel_ID) else {
+            return String::new();
+        };
+        let Ok(pwstr) = PropVariantToStringAlloc(&pv) else {
+            return String::new();
+        };
+        let s = pwstr.to_string().unwrap_or_default();
+        CoTaskMemFree(Some(pwstr.0 as *const c_void));
+        s
+    }
+}
+
 /// Mode uji untuk Andra (`mashell --debug-windows`): mencatat daftar jendela ke log sekarang, lalu
 /// memasang hook selama `seconds` detik dengan pompa pesan sendiri dan mencatat daftar baru setiap
 /// ada perubahan. Buka dan tutup aplikasi selama itu, lalu baca `mashell.log`.
@@ -251,7 +276,13 @@ pub fn run_diagnostic(seconds: u64) {
         let list = list_windows();
         crate::log::info(&format!("{label}: {} jendela aplikasi", list.len()));
         for w in &list {
-            crate::log::info(&format!("  [{:#x}] {} | {}", w.hwnd, w.title, w.exe));
+            crate::log::info(&format!(
+                "  [{:#x}] {} | {} | aumid={}",
+                w.hwnd,
+                w.title,
+                w.exe,
+                aumid_of(w.hwnd)
+            ));
         }
     }
 

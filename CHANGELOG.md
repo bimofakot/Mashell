@@ -20,7 +20,10 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
-Rencana: spike AUMID untuk pemisahan PWA (Q18), widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+### Ditambahkan
+- Mode `--debug-windows` kini ikut mencetak AUMID (`PKEY_AppUserModel_ID`) setiap jendela untuk spike pemisahan PWA (Q18).
+
+Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
 
 ## [0.1.6] - 2026-12-29
 
