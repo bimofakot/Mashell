@@ -22,6 +22,15 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
 
+## [0.1.5] - 2026-12-29
+
+### Diperbaiki
+- Pin bawaan yang programnya tidak ada di PC (mis. `notepad.exe`) tidak ditampilkan lagi; pin dari `config.toml` tetap tampil.
+- Kegagalan membuka aplikasi mencatat kode `ShellExecuteW` di log.
+
+### Diubah
+- Klik pada aplikasi berjendela satu yang sedang di depan meminimalkannya. Aplikasi berjendela banyak tetap berganti melingkar.
+
 ## [0.1.4] - 2026-12-29
 
 ### Diperbaiki
