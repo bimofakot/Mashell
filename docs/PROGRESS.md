@@ -13,11 +13,10 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 - Repo: https://github.com/bimofakot/Mashell. OS uji: Windows 10 Enterprise LTSC 21H2 (build 19044.7943).
 - Keterbatasan sandbox agent: `src/win/*` tidak bisa dibuild di Linux (target Windows tidak bisa dipasang), jadi kode Win32 baru teruji lewat build Andra dan CI.
 
-- **Riset (28 Des 2026):** `docs/riset/` berisi 13 file + indeks; 7 topik belum diriset, sebagian file masih ringkas. Belum diperiksa silang/diuji.
+- **Alur kerja (29 Des 2026):** sinkronisasi GitHub di project knowledge tidak dipakai lagi (boros limit). Sesi baru mengambil file yang dibutuhkan lewat `curl` dari raw GitHub; `git clone --depth 1` hanya untuk build/uji kode dan setelah izin Andra.
+- **Riset (keputusan Andra, 29 Des 2026):** `docs/riset/` (13 file + indeks, hasil riset 28 Des) **diabaikan dulu**: jangan dibaca kecuali Andra memintanya, karena terlalu boros limit dan membuat pengerjaan tidak maju. Rujukan fitur yang dipakai sekarang: `docs/RISET-FITUR.md` (bagian yang relevan saja). Riset lanjutan nanti: satu file per sesi, setelah Andra memberi izin.
 
 ## Langkah berikutnya
-
-0. Lanjutkan riset yang tertunda (lihat `docs/riset/README.md`).
 
 1. Andra: cek `where notepad` (dugaan penyebab pin Notepad gagal).
 2. `fix/dock-polish`: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang = minimize, rilis PATCH 0.1.4.
@@ -41,14 +40,15 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan riset Mashell. Kondisi: docs/riset/ berisi 13 file + README.md (indeks). Tugas: (1) tulis 7 file yang belum ada:
-ketahanan-shell (RESI), pengaturan-config (CONF, dengan tabel kunci pengaturan), autostart-installer-pembaruan (DIST),
-keamanan-diagnostik (DIAG), musik-media (MEDIA), tray-sistem (TRAY), notifikasi (NOTIF). (2) Perdalam file ringkas
-(animasi, performa, slint, tema/aksesibilitas, launcher, ikon/cache, bar atas, kontrol sistem, pratinjau dan menu dock):
-detail kecil yang hilang, verifikasi klaim [belum terverifikasi]. Format ikuti docs/riset/dock.md. Perbarui README.md.
-Hemat batas pemakaian: maksimal dua agent sekaligus, tiap file langsung disimpan, tanpa overriset.
-Setelah riset selesai, baru Tahap 3b (fix/dock-polish, lihat ROADMAP): tanya dulu hasil `where notepad` dan apakah
-penukaran exe 0.1.3 berhasil (mashell.exe.old).
-Cara kerja: baca dari project knowledge; git clone hanya bila perlu dan minta izin Andra. Ikuti AGENTS.md
-(zip + blok PowerShell; perubahan docs saja boleh push ke main; tanpa trailer atribusi).
+Lanjutkan Mashell: kerjakan Tahap 3b (branch fix/dock-polish, lihat ROADMAP bagian 3b).
+Tanya Andra dulu dua hal: hasil `where notepad` (pin Notepad gagal) dan apakah penukaran exe 0.1.3 berhasil
+(ada mashell.exe.old atau tidak).
+Tugas: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang ikon = minimize, rilis PATCH 0.1.4.
+Rujukan fitur: docs/RISET-FITUR.md, bagian yang relevan saja. JANGAN baca docs/riset/ (diabaikan sampai Andra
+memintanya; riset lanjutan hanya satu file per sesi dan setelah izin Andra).
+Cara kerja: tanpa project knowledge. Ambil file yang dibutuhkan lewat curl dari
+https://raw.githubusercontent.com/bimofakot/Mashell/main/<path>. Baca AGENTS.md dan docs/PROGRESS.md; dokumen lain
+hanya bila perlu. Bila AGENTS.md masih menyebut project knowledge atau "Sync now", abaikan: alur curl ini yang berlaku.
+git clone --depth 1 hanya untuk build/uji kode dan minta izin Andra dulu. Ikuti AGENTS.md (zip + blok PowerShell;
+perubahan docs saja boleh push ke main; tanpa trailer atribusi).
 ```
