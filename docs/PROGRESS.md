@@ -4,9 +4,8 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 ## Status sekarang
 
-- Versi **0.1.3** sudah rilis dan di-merge ke `main` (#10). Uji Windows 27 Des 2026 oleh Andra: potongan 4 lulus (klik ikon, Recycle Bin), CI hijau,
-  dan **pembaruan otomatis terbukti**: 0.1.2 menawarkan pil "Update 0.1.3: mulai ulang", `mashell-new.exe` dan `pending.txt` terunduh dan terverifikasi.
-  Penukaran exe saat mulai ulang **terkonfirmasi berhasil** (29 Des 2026): `mashell.exe.old` muncul di folder exe Andra.
+- Versi **0.1.4** sudah rilis. **Tahap 3.5 (installer, uninstaller, pembaruan) selesai** dan lulus uji Andra 29 Des 2026:
+  pasang ulang dan uninstall saat Mashell aktif tidak menyisakan ruang appbar; pembaruan versi terpasang (0.1.3 lokal ke 0.1.4) mulus.
 - **Tahap 3 (dock) selesai secara fungsi.** Temuan uji dan permintaan fitur Andra dicatat di `ROADMAP.md` (Tahap 3b sampai 3e, 4, 5),
   `DECISIONS.md` (D36, D37, Q17 sampai Q24), dan riset di `RISET-FITUR.md`.
 - Terbuka: Q14 (gaya logo), Q15 (taskbar vs tray), Q17 sampai Q23 (rancangan fitur baru). Q24 sampai Q26 sudah dijawab (D40 sampai D42).
@@ -20,12 +19,10 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 ## Langkah berikutnya
 
-Urutan diubah atas permintaan Andra (D39, 29 Des 2026): **installer dan uninstaller dulu (Tahap 3.5), baru 3b.** Belum ada kode untuk keduanya.
+Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 
-1. PR #13 `build/installer` sudah di-merge. Uji Andra (29 Des 2026): pasang dan autostart baik; uninstall meninggalkan ruang appbar.
-2. PR `fix/graceful-quit` (D43, D41, versi 0.1.4): menunggu CI hijau dan uji Windows. Alur pembaruan versi terpasang baru bisa diuji
-   setelah 0.1.4 rilis (build lokal dengan versi diturunkan, salin ke folder pasang). `--restore-taskbar` belum ada (D26).
-3. Tahap 3b `fix/dock-polish`: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang = minimize, PATCH berikutnya. Masih menunggu hasil `where notepad` dari Andra.
+3. Tahap 3b `fix/dock-polish`: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang = minimize, PATCH berikutnya.
+   Menunggu hasil `where.exe notepad` dari Andra (di PowerShell, `where` saja adalah alias `Where-Object`). Belum ada kode.
 4. Spike AUMID (`--debug-windows` mencetak AUMID), lalu pemisahan PWA (Q18).
 5. 3c klik kanan dan manajemen pin (butuh Q17), 3d auto-hide (Q19), 3e realtime dan ketahanan (Q20, D37).
 6. Tahap 4: launcher, menu profil, Pengaturan (Q21 sampai Q23). Tahap 5: sisa pemakaian harian.
@@ -46,10 +43,9 @@ Urutan diubah atas permintaan Andra (D39, 29 Des 2026): **installer dan uninstal
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan Mashell: PR fix/graceful-quit (D43 keluar rapi, D41 alur pembaruan, versi 0.1.4) sudah diserahkan.
-Cek hasil CI dan uji Andra: uninstall/pasang ulang tanpa ruang kosong di atas; setelah rilis, uji pembaruan versi terpasang
-dengan build lokal berversi 0.1.3 yang disalin ke folder pasang. Bila lulus, Tahap 3.5 selesai (centang ROADMAP), lalu
-Tahap 3b (tanyakan hasil `where notepad`). Minta izin Andra sebelum git clone --depth 1. JANGAN baca docs/riset/.
-"CI merah": AGENTS.md bagian 4b. Cara kerja: curl raw GitHub, AGENTS.md dan docs/PROGRESS.md dulu; zip + blok PowerShell,
-tanpa trailer atribusi.
+Lanjutkan Mashell: Tahap 3b (ROADMAP), branch fix/dock-polish. Tahap 3.5 selesai (0.1.4). Belum ada kode 3b.
+Butir: pin bawaan yang tidak ditemukan (log kode ShellExecuteW dan jalur, sembunyikan pin bawaan), klik ulang = minimize
+(logika murni di click_action), lalu spike AUMID untuk pemisahan PWA (PR terpisah). Butuh hasil `where.exe notepad` dari Andra.
+Minta izin Andra sebelum git clone --depth 1. JANGAN baca docs/riset/. "CI merah": AGENTS.md bagian 4b.
+Cara kerja: curl raw GitHub, AGENTS.md dan docs/PROGRESS.md dulu; zip + blok PowerShell, tanpa trailer atribusi.
 ```
