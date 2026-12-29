@@ -4,7 +4,7 @@
 //! Ikon Recycle Bin di ujung kanan (kosong/isi, klik membuka folder).
 
 use crate::appcache;
-use crate::config::Pin;
+use crate::config::{self, Pin};
 use crate::dock_model::{
     ClickAction, DockState, Slot, click_action, is_recycle_bin_title, pins_match_cache,
 };
@@ -38,7 +38,7 @@ const BIN_FOLDER: &str = "shell:RecycleBinFolder";
 
 struct Controller {
     ui: Dock,
-    pins: Vec<Pin>,
+    pins: RefCell<Vec<Pin>>,
     /// Ikon per pin (sejajar dengan `pins`), `None` bila tidak ada.
     icons: RefCell<Vec<Option<Image>>>,
     state: RefCell<DockState>,
@@ -72,7 +72,7 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
     ui.set_items(ModelRc::from(model.clone()));
     let c = Rc::new(Controller {
         ui,
-        pins,
+        pins: RefCell::new(pins),
         icons: RefCell::new(Vec::new()),
         state: RefCell::new(DockState::default()),
         last: RefCell::new(Vec::new()),
@@ -86,6 +86,11 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
     c.ui.on_item_clicked(|i| {
         if let Some(c) = current() {
             c.clicked(usize::try_from(i).unwrap_or(usize::MAX));
+        }
+    });
+    c.ui.on_item_right_clicked(|i| {
+        if let Some(c) = current() {
+            c.right_clicked(usize::try_from(i).unwrap_or(usize::MAX));
         }
     });
     c.load_icons();
@@ -141,11 +146,12 @@ fn to_image(a: &appcache::AppRaw) -> Option<Image> {
 impl Controller {
     fn load_icons(&self) {
         let raw = appcache::read_pins();
+        let pins = self.pins.borrow();
         // Hanya dipakai bila cache memang dari daftar pin ini, kalau tidak urutannya bisa tertukar.
-        let icons = if pins_match_cache(&raw, &self.pins) {
+        let icons = if pins_match_cache(&raw, &pins) {
             raw.iter().map(to_image).collect()
         } else {
-            vec![None; self.pins.len()]
+            vec![None; pins.len()]
         };
         *self.icons.borrow_mut() = icons;
     }
@@ -164,10 +170,29 @@ impl Controller {
         self.pending.set(false);
         let windows = win::windows_watch::list_windows();
         let fg = win::windows_watch::foreground();
-        let slots = self.state.borrow_mut().compute(&self.pins, &windows, fg);
+        let slots = self
+            .state
+            .borrow_mut()
+            .compute(&self.pins.borrow(), &windows, fg);
         if *self.last.borrow() == slots {
             return;
         }
+        self.apply(&slots);
+        *self.last.borrow_mut() = slots;
+    }
+
+    fn save_and_refresh(&self) {
+        if let Err(e) = config::save_dock_pins(&self.pins.borrow()) {
+            log::warn(&format!("gagal menyimpan pins.toml: {e}"));
+        }
+        self.load_icons();
+        // Paksa pembaruan ulang walau slot tampak sama.
+        let windows = win::windows_watch::list_windows();
+        let fg = win::windows_watch::foreground();
+        let slots = self
+            .state
+            .borrow_mut()
+            .compute(&self.pins.borrow(), &windows, fg);
         self.apply(&slots);
         *self.last.borrow_mut() = slots;
     }
@@ -203,7 +228,7 @@ impl Controller {
         };
         match action {
             ClickAction::Launch(i) => {
-                if let Some(pin) = self.pins.get(i)
+                if let Some(pin) = self.pins.borrow().get(i).cloned()
                     && let Err(code) = win::shell::open(&pin.target)
                 {
                     log::warn(&format!(
@@ -215,6 +240,87 @@ impl Controller {
             ClickAction::Activate(h) => win::windows_watch::activate(h),
             ClickAction::Minimize(h) => win::windows_watch::minimize(h),
             ClickAction::Nothing => {}
+        }
+    }
+
+    /// Klik kanan ikon ke-`idx`. Menampilkan menu popup native Windows di posisi kursor.
+    fn right_clicked(&self, idx: usize) {
+        const ID_OPEN: u32 = 1;
+        const ID_PIN: u32 = 2;
+        const ID_UNPIN: u32 = 3;
+        const ID_CLOSE: u32 = 4;
+
+        let Some(owner) = hwnd_of(self.ui.window()) else {
+            return;
+        };
+        let slot = self.last.borrow().get(idx).cloned();
+        let Some(slot) = slot else {
+            // Recycle Bin
+            let items = [(ID_OPEN, "Buka Recycle Bin", true)];
+            if win::shell::show_popup_menu(owner, &items) == Some(ID_OPEN)
+                && let Err(code) = win::shell::open(BIN_FOLDER)
+            {
+                log::warn(&format!("Recycle Bin gagal dibuka (kode {code})"));
+            }
+            return;
+        };
+
+        let mut items: Vec<(u32, &str, bool)> = Vec::new();
+        if !slot.target.is_empty() {
+            items.push((ID_OPEN, "Buka jendela baru", true));
+        }
+        if slot.pin.is_some() {
+            items.push((ID_UNPIN, "Unpin dari dock", true));
+        } else if !slot.target.is_empty() {
+            items.push((ID_PIN, "Pin ke dock", true));
+        }
+        if !slot.hwnds.is_empty() {
+            if !items.is_empty() {
+                items.push((0, "", false));
+            }
+            let close_label = if slot.hwnds.len() > 1 {
+                "Tutup semua jendela"
+            } else {
+                "Tutup jendela"
+            };
+            items.push((ID_CLOSE, close_label, true));
+        }
+        if items.is_empty() {
+            return;
+        }
+
+        match win::shell::show_popup_menu(owner, &items) {
+            Some(ID_OPEN) => {
+                if let Err(code) = win::shell::open(&slot.target) {
+                    log::warn(&format!(
+                        "gagal membuka {} ({}): kode ShellExecuteW {code}",
+                        slot.name, slot.target
+                    ));
+                }
+            }
+            Some(ID_PIN) => {
+                self.pins.borrow_mut().push(Pin {
+                    name: slot.name,
+                    target: slot.target,
+                });
+                self.save_and_refresh();
+            }
+            Some(ID_UNPIN) => {
+                if let Some(i) = slot.pin {
+                    let mut pins = self.pins.borrow_mut();
+                    if i < pins.len() {
+                        pins.remove(i);
+                    }
+                    drop(pins);
+                    self.save_and_refresh();
+                }
+            }
+            Some(ID_CLOSE) => {
+                for h in slot.hwnds {
+                    win::windows_watch::close_window(h);
+                }
+            }
+            _ => {}
         }
     }
 

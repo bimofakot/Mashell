@@ -19,6 +19,8 @@ pub struct Slot {
     pub pin: Option<usize>,
     /// Nama tampilan (nama pin, atau nama exe untuk aplikasi lain).
     pub name: String,
+    /// Path exe / target pin (dipakai menu klik kanan untuk Pin / Buka jendela baru). Kosong bila tak terbaca.
+    pub target: String,
     /// Jumlah jendela terbuka. 0 berarti pin yang belum berjalan.
     pub count: usize,
     /// Salah satu jendelanya sedang jadi latar depan.
@@ -76,6 +78,7 @@ pub struct DockState {
 struct Other {
     key: String,
     name: String,
+    target: String,
     hwnds: Vec<isize>,
     active: bool,
 }
@@ -101,6 +104,7 @@ impl DockState {
             .map(|(i, p)| Slot {
                 pin: Some(i),
                 name: p.name.clone(),
+                target: p.target.clone(),
                 count: 0,
                 active: false,
                 hwnds: Vec::new(),
@@ -144,6 +148,7 @@ impl DockState {
                 None => others.push(Other {
                     key,
                     name,
+                    target: w.exe.clone(),
                     hwnds: vec![w.hwnd],
                     active: is_fg,
                 }),
@@ -162,6 +167,7 @@ impl DockState {
                 slots.push(Slot {
                     pin: None,
                     name: o.name.clone(),
+                    target: o.target.clone(),
                     count: o.hwnds.len(),
                     active: o.active,
                     hwnds: o.hwnds.clone(),
@@ -366,6 +372,7 @@ mod tests {
         let kosong = Slot {
             pin: None,
             name: "x".into(),
+            target: String::new(),
             count: 0,
             active: false,
             hwnds: Vec::new(),

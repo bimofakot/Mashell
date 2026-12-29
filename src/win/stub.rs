@@ -55,6 +55,9 @@ pub mod shell {
     pub fn run_hidden(_program: &str, _args: &[&str]) -> Option<(bool, String)> {
         None
     }
+    pub fn show_popup_menu(_owner_hwnd: isize, _items: &[(u32, &str, bool)]) -> Option<u32> {
+        None
+    }
 }
 
 pub mod power {
@@ -119,6 +122,7 @@ pub mod windows_watch {
     }
     pub fn activate(_hwnd: isize) {}
     pub fn minimize(_hwnd: isize) {}
+    pub fn close_window(_hwnd: isize) {}
     pub fn start(_on_event: impl Fn() + 'static) -> usize {
         0
     }

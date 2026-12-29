@@ -1,8 +1,14 @@
 //! Membuka URI/aplikasi lewat shell Windows.
 
+use std::ffi::c_void;
 use std::iter::once;
+use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW, ShellExecuteW};
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows::Win32::UI::WindowsAndMessaging::{
+    AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, MF_GRAYED, MF_SEPARATOR, MF_STRING,
+    SW_SHOWNORMAL, SetForegroundWindow, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_NONOTIFY,
+    TPM_RETURNCMD, TrackPopupMenu,
+};
 use windows::core::{PCWSTR, w};
 
 /// Membuka `target` (URI seperti `ms-settings:sound` atau path file). `Err` berisi kode `ShellExecuteW`
@@ -68,4 +74,43 @@ pub fn recycle_bin_items() -> Option<u64> {
     // SAFETY: `info` lokal dengan `cbSize` terisi dan hidup selama panggilan. Path null berarti semua drive.
     unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) }.ok()?;
     Some(info.i64NumItems.max(0) as u64)
+}
+
+/// Tampilkan menu popup native Windows di posisi kursor (di atas kursor karena dock di bawah).
+/// Setiap item berupa `(id, label, enabled)`. `id == 0` menampilkan garis pemisah.
+/// Mengembalikan `Some(id)` bila pengguna memilih item, atau `None` bila menu dibatalkan.
+pub fn show_popup_menu(owner_hwnd: isize, items: &[(u32, &str, bool)]) -> Option<u32> {
+    let h = HWND(owner_hwnd as *mut c_void);
+    // SAFETY: handle menu dibuat dan selalu dihancurkan di akhir fungsi.
+    unsafe {
+        let menu = CreatePopupMenu().ok()?;
+        for &(id, label, enabled) in items {
+            if id == 0 {
+                let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+            } else {
+                let wide: Vec<u16> = label.encode_utf16().chain(once(0)).collect();
+                let mut flags = MF_STRING;
+                if !enabled {
+                    flags |= MF_GRAYED;
+                }
+                let _ = AppendMenuW(menu, flags, id as usize, PCWSTR(wide.as_ptr()));
+            }
+        }
+        let mut pt = POINT::default();
+        let _ = GetCursorPos(&mut pt);
+        // Syarat MSDN agar menu otomatis menutup saat klik di luar.
+        let _ = SetForegroundWindow(h);
+        let cmd = TrackPopupMenu(
+            menu,
+            TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RETURNCMD | TPM_NONOTIFY,
+            pt.x,
+            pt.y,
+            Some(0),
+            h,
+            None,
+        );
+        let _ = DestroyMenu(menu);
+        let id = cmd.0 as u32;
+        if id != 0 { Some(id) } else { None }
+    }
 }

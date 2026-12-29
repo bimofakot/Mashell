@@ -8,7 +8,7 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
   pasang ulang dan uninstall saat Mashell aktif tidak menyisakan ruang appbar; pembaruan versi terpasang (0.1.3 lokal ke 0.1.4) mulus.
 - **Tahap 3 (dock) selesai secara fungsi.** Temuan uji dan permintaan fitur Andra dicatat di `ROADMAP.md` (Tahap 3b sampai 3e, 4, 5),
   `DECISIONS.md` (D36, D37, Q17 sampai Q24), dan riset di `RISET-FITUR.md`.
-- Terbuka: Q14 (gaya logo), Q15 (taskbar vs tray), Q17, Q19 sampai Q23 (rancangan fitur baru). Q18 dan Q24 sampai Q26 sudah dijawab (D40 sampai D42).
+- Terbuka: Q14 (gaya logo), Q15 (taskbar vs tray), Q19 sampai Q23 (rancangan fitur baru). Q17, Q18, dan Q24 sampai Q26 sudah dijawab (D40 sampai D45).
 - Repo: https://github.com/bimofakot/Mashell. OS uji: Windows 10 Enterprise LTSC 21H2 (build 19044.7943).
 - Keterbatasan sandbox agent: `src/win/*` tidak bisa dibuild di Linux (target Windows tidak bisa dipasang), jadi kode Win32 baru teruji lewat build Andra dan CI.
 
@@ -24,9 +24,9 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 3. PR `fix/dock-v015-bugs` (0.1.6) sudah di-merge (`fd1b99b`).
 4. PR #17 `feat/debug-aumid` (spike `--debug-windows` cetak AUMID untuk Q18) sudah di-merge ke `main` (`d532298`).
 5. PR #18 `ci/streamline-workflow` (D44) sudah di-merge ke `main` (`ef504e1`).
-6. Branch `feat/split-pwa-aumid` (Tahap 3b butir 4 / Q18): pisahkan PWA berbasis Chromium berdasarkan `exe` + `AppUserModelID` secara dinamis. Menunggu uji Andra di Windows, commit/push, dan merge PR.
-7. 3c klik kanan dan manajemen pin (butuh Q17), 3d auto-hide (Q19), 3e realtime dan ketahanan (Q20, D37).
-8. Tahap 4: launcher, menu profil, Pengaturan (Q21 sampai Q23). Tahap 5: sisa pemakaian harian.
+6. PR #19 `feat/split-pwa-aumid` (Tahap 3b butir 4 / Q18) sudah di-merge ke `main` (`51f8c22`).
+7. Branch `feat/dock-context-menu-pins` (Tahap 3c, D45 / Q17): menu klik kanan native Win32 di dock (`Buka jendela baru`, `Pin ke dock` / `Unpin dari dock`, `Tutup jendela`, `Buka Recycle Bin`) + penyimpanan pin di `%APPDATA%\Mashell\pins.toml`. Menunggu uji Andra di Windows, commit/push, dan merge PR.
+8. Lanjut ke 3d auto-hide (Q19), 3e realtime dan ketahanan (Q20, D37), lalu Tahap 4 (Q21 sampai Q23).
 
 ## Pengukuran yang sudah ada
 
@@ -44,9 +44,9 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan Mashell: PR #18 (ci/streamline-workflow, D44) sudah di-merge ke main (ef504e1).
-Branch feat/split-pwa-aumid (Tahap 3b butir 4, Q18) berisi pemisahan PWA berbasis Chromium via exe + AppUserModelID dinamis;
-cek status uji/PR/merge-nya terlebih dahulu. Setelah itu lanjut ke Tahap 3c (klik kanan & manajemen pin, butuh Q17).
+Lanjutkan Mashell: PR #19 (feat/split-pwa-aumid, Q18) sudah di-merge ke main (51f8c22).
+Branch feat/dock-context-menu-pins (Tahap 3c, D45/Q17) berisi menu klik kanan native Win32 di dock dan penyimpanan pin terpisah di %APPDATA%\Mashell\pins.toml;
+cek status uji/PR/merge-nya terlebih dahulu. Setelah itu lanjut ke Tahap 3d (auto-hide, Q19) atau 3e (realtime & ketahanan, Q20).
 JANGAN baca docs/riset/. Baca AGENTS.md dan docs/PROGRESS.md dulu, lalu ikuti mode kerja sesuai lingkungan di AGENTS.md §4a
 (sandbox atau workspace lokal). Matikan semua background task setelah selesai. "CI merah": AGENTS.md bagian 4b.
 Tanpa trailer atribusi AI di pesan commit dan PR.
