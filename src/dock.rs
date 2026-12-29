@@ -41,8 +41,8 @@ struct Controller {
     pins: RefCell<Vec<Pin>>,
     /// Ikon dari `pins.cache`, dipetakan berdasarkan target (huruf kecil).
     pin_icons: RefCell<Vec<(String, Image)>>,
-    /// Ikon fallback dari `apps.cache` milik launcher, dipetakan berdasarkan nama (huruf kecil).
-    app_icons: RefCell<Vec<(String, Image)>>,
+    /// Data fallback dari `apps.cache` milik launcher: `(nama huruf kecil, path .lnk, ikon)`.
+    app_entries: RefCell<Vec<(String, String, Image)>>,
     state: RefCell<DockState>,
     last: RefCell<Vec<Slot>>,
     model: Rc<VecModel<DockItem>>,
@@ -76,7 +76,7 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
         ui,
         pins: RefCell::new(pins),
         pin_icons: RefCell::new(Vec::new()),
-        app_icons: RefCell::new(Vec::new()),
+        app_entries: RefCell::new(Vec::new()),
         state: RefCell::new(DockState::default()),
         last: RefCell::new(Vec::new()),
         model,
@@ -155,15 +155,15 @@ impl Controller {
                 Some((a.path.to_ascii_lowercase(), img))
             })
             .collect();
-        let app_icons = appcache::read()
+        let app_entries = appcache::read()
             .into_iter()
             .filter_map(|a| {
                 let img = to_image(&a)?;
-                Some((a.name.trim().to_ascii_lowercase(), img))
+                Some((a.name.trim().to_ascii_lowercase(), a.path, img))
             })
             .collect();
         *self.pin_icons.borrow_mut() = pin_icons;
-        *self.app_icons.borrow_mut() = app_icons;
+        *self.app_entries.borrow_mut() = app_entries;
     }
 
     fn find_icon(&self, slot: &Slot) -> Option<Image> {
@@ -179,18 +179,37 @@ impl Controller {
         }
         let name_key = slot.name.trim().to_ascii_lowercase();
         if !name_key.is_empty() {
-            let apps = self.app_icons.borrow();
-            if let Some((_, img)) = apps.iter().find(|(n, _)| *n == name_key) {
+            let apps = self.app_entries.borrow();
+            if let Some((_, _, img)) = apps.iter().find(|(n, _, _)| *n == name_key) {
                 return Some(img.clone());
             }
-            if let Some((_, img)) = apps
+            if let Some((_, _, img)) = apps
                 .iter()
-                .find(|(n, _)| n.starts_with(&name_key) || name_key.starts_with(n.as_str()))
+                .find(|(n, _, _)| n.starts_with(&name_key) || name_key.starts_with(n.as_str()))
             {
                 return Some(img.clone());
             }
         }
         None
+    }
+
+    /// Cari target peluncuran terbaik. Untuk PWA Chromium (id di AUMID terpotong Windows jadi <32 char),
+    /// utamakan shortcut `.lnk` dari `apps.cache` yang memuat `--app-id` lengkap.
+    fn resolve_launch_target(&self, slot: &Slot) -> String {
+        if slot.target.contains("--app-id=") {
+            let name_key = slot.name.trim().to_ascii_lowercase();
+            let apps = self.app_entries.borrow();
+            if let Some((_, path, _)) = apps.iter().find(|(n, _, _)| *n == name_key) {
+                return path.clone();
+            }
+            if let Some((_, path, _)) = apps
+                .iter()
+                .find(|(n, _, _)| n.starts_with(&name_key) || name_key.starts_with(n.as_str()))
+            {
+                return path.clone();
+            }
+        }
+        slot.target.clone()
     }
 
     /// Jadwalkan pembaruan (debounce). Dipanggil dari callback hook, harus murah.
@@ -341,21 +360,20 @@ impl Controller {
 
         match win::shell::show_popup_menu(owner, &items) {
             Some(ID_OPEN) => {
-                log::info(&format!(
-                    "menu dock membuka {} ({})",
-                    slot.name, slot.target
-                ));
-                if let Err(code) = win::shell::open(&slot.target) {
+                let launch = self.resolve_launch_target(&slot);
+                log::info(&format!("menu dock membuka {} ({launch})", slot.name));
+                if let Err(code) = win::shell::open(&launch) {
                     log::warn(&format!(
-                        "gagal membuka {} ({}): kode ShellExecuteW {code}",
-                        slot.name, slot.target
+                        "gagal membuka {} ({launch}): kode ShellExecuteW {code}",
+                        slot.name
                     ));
                 }
             }
             Some(ID_PIN) => {
+                let target = self.resolve_launch_target(&slot);
                 self.pins.borrow_mut().push(Pin {
                     name: slot.name,
-                    target: slot.target,
+                    target,
                 });
                 self.save_and_refresh();
             }
