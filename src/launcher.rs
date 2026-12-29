@@ -102,8 +102,8 @@ impl Controller {
 
         let c = self.clone();
         self.ui.on_launch(move |path| {
-            if !win::shell::open(&path) {
-                log::warn(&format!("gagal membuka aplikasi: {path}"));
+            if let Err(code) = win::shell::open(&path) {
+                log::warn(&format!("gagal membuka aplikasi (kode {code}): {path}"));
             }
             c.hide();
         });

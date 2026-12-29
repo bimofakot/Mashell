@@ -5,8 +5,9 @@ use windows::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW, ShellExecuteW
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{PCWSTR, w};
 
-/// Membuka `target` (URI seperti `ms-settings:sound` atau path file). `true` bila berhasil.
-pub fn open(target: &str) -> bool {
+/// Membuka `target` (URI seperti `ms-settings:sound` atau path file). `Err` berisi kode `ShellExecuteW`
+/// (mis. 2 = berkas tidak ditemukan, 31 = tidak ada aplikasi terkait).
+pub fn open(target: &str) -> Result<(), isize> {
     let wide: Vec<u16> = target.encode_utf16().chain(once(0)).collect();
     // SAFETY: `wide` berakhir null dan hidup selama panggilan.
     let h = unsafe {
@@ -20,7 +21,8 @@ pub fn open(target: &str) -> bool {
         )
     };
     // Dokumentasi: nilai > 32 berarti sukses.
-    (h.0 as isize) > 32
+    let code = h.0 as isize;
+    if code > 32 { Ok(()) } else { Err(code) }
 }
 
 /// Jalankan salinan program ini dengan argumen `arg`, tanpa jendela dan berprioritas rendah.

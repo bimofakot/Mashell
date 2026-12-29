@@ -43,8 +43,8 @@ pub mod hotkey {
 }
 
 pub mod shell {
-    pub fn open(_target: &str) -> bool {
-        false
+    pub fn open(_target: &str) -> Result<(), isize> {
+        Err(0)
     }
     pub fn recycle_bin_items() -> Option<u64> {
         None
@@ -117,6 +117,7 @@ pub mod windows_watch {
         0
     }
     pub fn activate(_hwnd: isize) {}
+    pub fn minimize(_hwnd: isize) {}
     pub fn start(_on_event: impl Fn() + 'static) -> usize {
         0
     }

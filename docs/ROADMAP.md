@@ -79,8 +79,8 @@ Dari uji 0.1.3 di Windows oleh Andra, 27 Des 2026. Riset dan sumber: `docs/RISET
 
 ### 3b — Perbaikan (versi PATCH)
 
-- [ ] **Pin bawaan yang tidak ada**: log menulis `ikon pin kosong` dan `gagal membuka Notepad`. Dugaan kuat: `notepad.exe` tidak ada di PC itu (pencarian PATH, System32, folder Windows gagal), bukan galat kode. Perbaikan: catat kode hasil `ShellExecuteW` dan jalur yang dicari ke log, dan sembunyikan pin bawaan yang tidak ditemukan. Pin dari config pengguna tetap tampil (huruf awal) agar salah ketik terlihat.
-- [ ] **Klik ulang = minimize**: bila aplikasi punya satu jendela dan jendela itu sedang di depan, klik meminimalkannya (`ShowWindow SW_MINIMIZE`). Logikanya masuk `click_action` (murni, dites di Linux). Aplikasi berjendela banyak tetap berganti melingkar (D36).
+- [x] **Pin bawaan yang tidak ada**: log menulis `ikon pin kosong` dan `gagal membuka Notepad`. Dugaan kuat: `notepad.exe` tidak ada di PC itu (pencarian PATH, System32, folder Windows gagal), bukan galat kode. Perbaikan: catat kode hasil `ShellExecuteW` dan jalur yang dicari ke log, dan sembunyikan pin bawaan yang tidak ditemukan. Pin dari config pengguna tetap tampil (huruf awal) agar salah ketik terlihat.
+- [x] **Klik ulang = minimize**: bila aplikasi punya satu jendela dan jendela itu sedang di depan, klik meminimalkannya (`ShowWindow SW_MINIMIZE`). Logikanya masuk `click_action` (murni, dites di Linux). Aplikasi berjendela banyak tetap berganti melingkar (D36).
 - [ ] **Pisahkan PWA dari browser**: kunci pengelompokan slot menjadi exe + AppUserModelID jendela (Q18). YouTube Music (PWA) tampil sebagai ikon sendiri, dua jendela Chrome biasa tetap satu ikon dengan penghitung 2.
 
 ### 3c — Klik kanan dan manajemen pin (satu PR)

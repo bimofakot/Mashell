@@ -184,8 +184,8 @@ impl Controller {
             match last.get(idx) {
                 Some(slot) => click_action(slot, win::windows_watch::foreground()),
                 None => {
-                    if !win::shell::open(BIN_FOLDER) {
-                        log::warn("Recycle Bin gagal dibuka");
+                    if let Err(code) = win::shell::open(BIN_FOLDER) {
+                        log::warn(&format!("Recycle Bin gagal dibuka (kode {code})"));
                     }
                     return;
                 }
@@ -194,12 +194,16 @@ impl Controller {
         match action {
             ClickAction::Launch(i) => {
                 if let Some(pin) = self.pins.get(i)
-                    && !win::shell::open(&pin.target)
+                    && let Err(code) = win::shell::open(&pin.target)
                 {
-                    log::warn(&format!("gagal membuka {}", pin.name));
+                    log::warn(&format!(
+                        "gagal membuka {} ({}): kode ShellExecuteW {code}",
+                        pin.name, pin.target
+                    ));
                 }
             }
             ClickAction::Activate(h) => win::windows_watch::activate(h),
+            ClickAction::Minimize(h) => win::windows_watch::minimize(h),
             ClickAction::Nothing => {}
         }
     }

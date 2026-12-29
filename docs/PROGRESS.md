@@ -21,8 +21,8 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 
-3. Tahap 3b `fix/dock-polish`: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang = minimize, PATCH berikutnya.
-   Menunggu hasil `where.exe notepad` dari Andra (di PowerShell, `where` saja adalah alias `Where-Object`). Belum ada kode.
+3. PR `fix/dock-polish` (0.1.5): pin bawaan tak ditemukan disembunyikan (terbukti: `notepad.exe` tidak ada di PC Andra, hanya
+   `notepad.cmd`), kode ShellExecuteW di log, klik ulang = minimize. Menunggu CI hijau dan uji Windows.
 4. Spike AUMID (`--debug-windows` mencetak AUMID), lalu pemisahan PWA (Q18).
 5. 3c klik kanan dan manajemen pin (butuh Q17), 3d auto-hide (Q19), 3e realtime dan ketahanan (Q20, D37).
 6. Tahap 4: launcher, menu profil, Pengaturan (Q21 sampai Q23). Tahap 5: sisa pemakaian harian.
@@ -43,9 +43,9 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan Mashell: Tahap 3b (ROADMAP), branch fix/dock-polish. Tahap 3.5 selesai (0.1.4). Belum ada kode 3b.
-Butir: pin bawaan yang tidak ditemukan (log kode ShellExecuteW dan jalur, sembunyikan pin bawaan), klik ulang = minimize
-(logika murni di click_action), lalu spike AUMID untuk pemisahan PWA (PR terpisah). Butuh hasil `where.exe notepad` dari Andra.
-Minta izin Andra sebelum git clone --depth 1. JANGAN baca docs/riset/. "CI merah": AGENTS.md bagian 4b.
-Cara kerja: curl raw GitHub, AGENTS.md dan docs/PROGRESS.md dulu; zip + blok PowerShell, tanpa trailer atribusi.
+Lanjutkan Mashell: PR fix/dock-polish (0.1.5) sudah diserahkan; cek hasil CI dan uji Andra. Bila lulus dan di-merge,
+lanjut spike AUMID (--debug-windows mencetak AUMID) untuk pemisahan PWA (Q18), PR terpisah.
+Clone cukup sekali per sandbox, selanjutnya git fetch + reset (minta izin Andra sebelum clone pertama). JANGAN baca docs/riset/.
+"CI merah": AGENTS.md bagian 4b. Cara kerja: curl raw GitHub, AGENTS.md dan docs/PROGRESS.md dulu; zip + blok PowerShell,
+tanpa trailer atribusi.
 ```
