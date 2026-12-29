@@ -22,9 +22,9 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 Urutan diubah atas permintaan Andra (D39, 29 Des 2026): **installer dan uninstaller dulu (Tahap 3.5), baru 3b.** Belum ada kode untuk keduanya.
 
-1. PR `build/installer` (installer + uninstaller, D40 dan D42): sudah diserahkan, menunggu CI hijau dan uji pasang/copot Andra.
-   `--restore-taskbar` belum ada di kode (D26 belum dikerjakan), jadi uninstaller tidak memanggilnya; tambahkan saat D26 dikerjakan.
-2. PR alur pembaruan dan perapian sisa (D41), lalu naikkan versi 0.1.4 dan uji pembaruan.
+1. PR #13 `build/installer` sudah di-merge. Uji Andra (29 Des 2026): pasang dan autostart baik; uninstall meninggalkan ruang appbar.
+2. PR `fix/graceful-quit` (D43, D41, versi 0.1.4): menunggu CI hijau dan uji Windows. Alur pembaruan versi terpasang baru bisa diuji
+   setelah 0.1.4 rilis (build lokal dengan versi diturunkan, salin ke folder pasang). `--restore-taskbar` belum ada (D26).
 3. Tahap 3b `fix/dock-polish`: pin bawaan yang tidak ada (log kode ShellExecuteW), klik ulang = minimize, PATCH berikutnya. Masih menunggu hasil `where notepad` dari Andra.
 4. Spike AUMID (`--debug-windows` mencetak AUMID), lalu pemisahan PWA (Q18).
 5. 3c klik kanan dan manajemen pin (butuh Q17), 3d auto-hide (Q19), 3e realtime dan ketahanan (Q20, D37).
@@ -46,11 +46,10 @@ Urutan diubah atas permintaan Andra (D39, 29 Des 2026): **installer dan uninstal
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan Mashell: Tahap 3.5 (ROADMAP). Rancangan sudah diputuskan: D40 (Inno Setup + portable), D41 (cek dan beri tahu saja;
-Setup senyap setelah konfirmasi, portable tukar exe), D42 (tanya hapus data, bawaan tidak). Belum ada kode.
-Status: PR build/installer (installer + uninstaller) sudah diserahkan; cek hasil CI dan uji pasang/copot Andra dulu.
-Setelah lulus dan di-merge: PR alur pembaruan (D41) + perapian sisa, lalu versi 0.1.4.
-Minta izin Andra untuk git clone --depth 1 sebelum menyentuh kode. Tahap 3b ditunda (nanti tanyakan hasil `where notepad`).
-JANGAN baca docs/riset/. "CI merah": AGENTS.md bagian 4b. Cara kerja: curl raw GitHub, AGENTS.md dan docs/PROGRESS.md dulu;
-serah hasil zip + blok PowerShell, tanpa trailer atribusi.
+Lanjutkan Mashell: PR fix/graceful-quit (D43 keluar rapi, D41 alur pembaruan, versi 0.1.4) sudah diserahkan.
+Cek hasil CI dan uji Andra: uninstall/pasang ulang tanpa ruang kosong di atas; setelah rilis, uji pembaruan versi terpasang
+dengan build lokal berversi 0.1.3 yang disalin ke folder pasang. Bila lulus, Tahap 3.5 selesai (centang ROADMAP), lalu
+Tahap 3b (tanyakan hasil `where notepad`). Minta izin Andra sebelum git clone --depth 1. JANGAN baca docs/riset/.
+"CI merah": AGENTS.md bagian 4b. Cara kerja: curl raw GitHub, AGENTS.md dan docs/PROGRESS.md dulu; zip + blok PowerShell,
+tanpa trailer atribusi.
 ```

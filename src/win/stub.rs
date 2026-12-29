@@ -25,6 +25,13 @@ pub mod window {
     pub fn bring_to_front(_hwnd: isize) {}
 }
 
+pub mod instance {
+    pub fn listen(_on_quit: impl FnOnce() + Send + 'static) {}
+    pub fn request_quit(_timeout: std::time::Duration) -> bool {
+        true
+    }
+}
+
 pub mod hotkey {
     #[allow(dead_code)]
     #[derive(Debug, Clone, Copy)]

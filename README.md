@@ -70,7 +70,12 @@ Versi portable belum punya autostart. Agar jalan otomatis, taruh pintasan `mashe
 
 ## Pembaruan
 
-Mulai 0.1.2 Mashell memeriksa rilis terbaru di GitHub sekitar 15 detik setelah dijalankan, lalu sehari sekali. Bila ada versi stabil yang lebih baru, `mashell.exe` dan `mashell.exe.sha256` diunduh lewat `curl.exe` bawaan Windows (HTTPS saja), SHA-256 dicocokkan, lalu pil **Update X: mulai ulang** muncul di bar. Klik pil itu, atau cukup jalankan Mashell lagi: exe lama diganti nama `mashell.exe.old` dan versi baru berjalan. Hasil cek dicatat di `%LOCALAPPDATA%\Mashell\mashell.log`.
+Mashell memeriksa rilis terbaru di GitHub sekitar 15 detik setelah dijalankan, lalu sehari sekali. Sejak 0.1.4 tidak ada yang diunduh atau dipasang tanpa persetujuan:
+
+1. Pil **Update X: unduh** muncul di bar. Klik untuk mengunduh lewat `curl.exe` bawaan Windows (HTTPS saja); SHA-256 dicocokkan.
+2. Klik sekali lagi untuk memasang. Versi terpasang (**Tutup & Pasang Sekarang**) menutup Mashell, menjalankan `Mashell-Setup.exe` secara senyap, lalu membukanya lagi. Versi portable (**Tutup & Perbarui**) menukar exe-nya sendiri.
+
+Hasil cek dicatat di `%LOCALAPPDATA%\Mashell\mashell.log`. `mashell.exe --quit` menutup Mashell yang sedang berjalan dengan rapi.
 
 Folder tempat `mashell.exe` berada harus bisa ditulis tanpa admin (jangan di `C:\Program Files`). Rilis 0.1.1 dan sebelumnya belum punya fitur ini, jadi pasang 0.1.2 sekali secara manual.
 
