@@ -41,8 +41,8 @@ fn quit() {
 }
 
 fn open_or_log(target: &str) {
-    if !win::shell::open(target) {
-        log::warn(&format!("gagal membuka: {target}"));
+    if let Err(code) = win::shell::open(target) {
+        log::warn(&format!("gagal membuka (kode {code}): {target}"));
     }
 }
 

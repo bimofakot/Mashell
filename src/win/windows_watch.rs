@@ -24,8 +24,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EnumWindows,
     GW_OWNER, GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
     GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MSG, OBJID_WINDOW,
-    PM_REMOVE, PeekMessageW, SW_RESTORE, SetForegroundWindow, ShowWindow, TranslateMessage,
-    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    PM_REMOVE, PeekMessageW, SW_MINIMIZE, SW_RESTORE, SetForegroundWindow, ShowWindow,
+    TranslateMessage, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_EX_APPWINDOW,
+    WS_EX_TOOLWINDOW,
 };
 use windows::core::{BOOL, PWSTR};
 
@@ -147,6 +148,14 @@ pub fn list_windows() -> Vec<AppWindow> {
 pub fn foreground() -> isize {
     // SAFETY: tidak punya prasyarat.
     unsafe { GetForegroundWindow().0 as isize }
+}
+
+/// Minimalkan jendela. Gagal diam-diam bila jendelanya milik proses berhak admin.
+pub fn minimize(h: isize) {
+    // SAFETY: `h` adalah HWND jendela orang lain, panggilan gagal dengan aman bila sudah tidak ada.
+    unsafe {
+        let _ = ShowWindow(hwnd(h), SW_MINIMIZE);
+    }
 }
 
 /// Pulihkan (bila diminimalkan) lalu jadikan jendela latar depan. Windows boleh menolak.

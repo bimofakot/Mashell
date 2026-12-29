@@ -34,6 +34,8 @@ pub enum ClickAction {
     Launch(usize),
     /// Aktifkan jendela ini.
     Activate(isize),
+    /// Minimalkan jendela ini (satu-satunya jendela slot, dan sedang di depan).
+    Minimize(isize),
     /// Tidak ada yang bisa dilakukan (aplikasi non-pin tanpa jendela, sudah tutup).
     Nothing,
 }
@@ -53,6 +55,11 @@ pub fn pick_window(hwnds: &[isize], foreground: isize) -> Option<isize> {
 
 /// Tentukan aksi klik untuk `slot`, dengan `foreground` = jendela latar depan saat ini.
 pub fn click_action(slot: &Slot, foreground: isize) -> ClickAction {
+    if let [only] = slot.hwnds[..]
+        && only == foreground
+    {
+        return ClickAction::Minimize(only);
+    }
     match pick_window(&slot.hwnds, foreground) {
         Some(h) => ClickAction::Activate(h),
         None => slot.pin.map_or(ClickAction::Nothing, ClickAction::Launch),
@@ -332,6 +339,21 @@ mod tests {
             hwnds: Vec::new(),
         };
         assert_eq!(click_action(&kosong, 0), ClickAction::Nothing);
+    }
+
+    #[test]
+    fn klik_ulang_meminimalkan_hanya_bila_satu_jendela_di_depan() {
+        let mut st = DockState::default();
+        let w = [
+            win(3, r"C:\x\alpha.exe"),
+            win(4, r"C:\x\beta.exe"),
+            win(5, r"C:\x\beta.exe"),
+        ];
+        let s = st.compute(&pins(), &w, 3);
+        assert_eq!(click_action(&s[2], 3), ClickAction::Minimize(3));
+        assert_eq!(click_action(&s[2], 4), ClickAction::Activate(3));
+        // Dua jendela: tetap berganti melingkar (D36).
+        assert_eq!(click_action(&s[3], 4), ClickAction::Activate(5));
     }
 
     #[test]

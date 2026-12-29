@@ -52,21 +52,45 @@ fn config_path() -> Option<PathBuf> {
     Some(PathBuf::from(base).join("Mashell").join("config.toml"))
 }
 
+/// Buang pin bawaan yang programnya tidak ada di PC ini (mis. `notepad.exe` yang sudah dilepas).
+/// Hanya untuk bawaan: pin dari config pengguna tetap tampil agar salah ketik terlihat.
+fn available_pins(pins: Vec<Pin>, dirs: &[PathBuf]) -> Vec<Pin> {
+    pins.into_iter()
+        .filter(|p| {
+            let found = crate::dock_model::resolve_target(&p.target, dirs).is_some();
+            if !found {
+                let searched: Vec<_> = dirs.iter().map(|d| d.display().to_string()).collect();
+                crate::log::info(&format!(
+                    "pin bawaan disembunyikan: {} ({} tidak ada di: {})",
+                    p.name,
+                    p.target,
+                    searched.join("; ")
+                ));
+            }
+            found
+        })
+        .collect()
+}
+
+fn installed_default_pins() -> Vec<Pin> {
+    available_pins(default_pins(), &crate::dock_model::search_dirs())
+}
+
 /// Baca daftar pin. Mengembalikan pin bawaan bila file tidak ada, tidak terbaca,
 /// atau tidak berisi satu pin pun yang valid. Baris yang salah dilewati dan dicatat ke log.
 pub fn load_pins() -> Vec<Pin> {
     let Some(path) = config_path() else {
-        return default_pins();
+        return installed_default_pins();
     };
     let Ok(text) = std::fs::read_to_string(&path) else {
-        return default_pins();
+        return installed_default_pins();
     };
     let (pins, problems) = parse_pins(&text);
     for p in &problems {
         crate::log::warn(&format!("config.toml: {p}"));
     }
     if pins.is_empty() {
-        default_pins()
+        installed_default_pins()
     } else {
         pins
     }
@@ -266,5 +290,17 @@ target = "C:\\Program Files\\Google\\chrome.exe"  # path
     #[test]
     fn kutip_tak_tertutup_ditolak() {
         assert_eq!(parse_string("\"abc"), None);
+    }
+
+    #[test]
+    fn pin_bawaan_yang_tidak_ada_disembunyikan() {
+        let dir = std::env::temp_dir().join(format!("mashell-pin-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("cmd.exe"), b"x").unwrap();
+        std::fs::write(dir.join("notepad.cmd"), b"x").unwrap();
+        let left = available_pins(default_pins(), std::slice::from_ref(&dir));
+        let names: Vec<_> = left.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Command Prompt"]);
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
