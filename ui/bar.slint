@@ -130,6 +130,8 @@ export component Bar inherits Window {
     in property <string> ram-text: "";
     in property <string> user-name: "";
     in property <int> wifi-bars: 3;
+    in property <int> volume-level: 100;
+    in property <bool> volume-muted: false;
     // Kosong = tidak ada pembaruan. Terisi = pembaruan sudah terunduh dan siap ditukar (D35).
     in property <string> update-text: "";
 
@@ -197,7 +199,10 @@ export component Bar inherits Window {
         }
         Pill {
             WifiButton { bars: root.wifi-bars; clicked => { root.wifi-clicked(); } }
-            IconButton { glyph: "\u{E767}"; clicked => { root.volume-clicked(); } }
+            IconButton {
+                glyph: root.volume-muted ? "\u{E74F}" : root.volume-level <= 0 ? "\u{E992}" : root.volume-level <= 33 ? "\u{E993}" : root.volume-level <= 66 ? "\u{E994}" : "\u{E767}";
+                clicked => { root.volume-clicked(); }
+            }
             IconButton { glyph: "\u{E7E7}"; clicked => { root.notify-clicked(); } }
             IconButton { glyph: "\u{E713}"; clicked => { root.settings-clicked(); } }
         }

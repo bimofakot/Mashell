@@ -30,6 +30,9 @@ pub mod window {
         None
     }
     pub fn set_visible(_hwnd: isize, _visible: bool) {}
+    pub fn is_desktop_or_shell(_hwnd: isize) -> bool {
+        false
+    }
 }
 
 pub mod instance {
@@ -109,6 +112,9 @@ pub mod sysinfo {
     }
     pub fn wifi_signal_bars() -> i32 {
         3
+    }
+    pub fn volume_state() -> (i32, bool) {
+        (100, false)
     }
     #[derive(Default, Clone, Copy)]
     pub struct Clock {
