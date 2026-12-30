@@ -59,7 +59,7 @@ zip berisi perubahan kode) dan harus minta izin dulu. Dengan begitu tidak ada pe
    Sumber kebenaran: repo bimofakot/Mashell (AGENTS.md, docs/PROGRESS.md, dan status git), bukan ingatan chat.
    Awal sesi: baca AGENTS.md dan docs/PROGRESS.md dulu; untuk mode sandbox atau "CI merah", baca docs/WORKFLOW-SANDBOX.md.
    Alur baca: tanpa project knowledge. Ambil file lewat curl dari https://raw.githubusercontent.com/bimofakot/Mashell/main/<path>.
-   Dokumen lain sesuai tabel pemicu di AGENTS.md. Jangan baca docs/riset/.
+   Dokumen lain (termasuk `docs/riset/`, maks. 1 file spesifik) hanya sesuai tabel pemicu di AGENTS.md.
    Jangan git clone kecuali benar-benar dibutuhkan, dan minta izin Andra dulu.
    Disiplin wajib: 1 PR aktif pada satu waktu, dilarang UI/fitur pajangan (stub), wajib sertakan judul + deskripsi PR.
    Aturan lengkap, serah hasil, alur PR, dan gaya commit ada di AGENTS.md. Ikuti itu.

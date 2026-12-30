@@ -10,12 +10,13 @@ Bacaan wajib di awal sesi hanya dua: **file ini** dan `docs/PROGRESS.md`. Dokume
 | `docs/DECISIONS.md` | mencatat keputusan baru (cek nomor D terakhir) atau perubahan berisiko menyalahi keputusan lama |
 | `docs/UI-SPEC.md` | mengerjakan tampilan; **jangan buka** `docs/reference/screenshot-target.webp` tanpa izin Andra |
 | `docs/RISET-FITUR.md` | mengerjakan fitur tertentu (baca bagian fitur itu saja) |
+| `docs/riset/README.md` | merancang/mengerjakan fitur terkait: cek indeks, lalu baca **maks. 1 file spesifik** di subfoldernya (jangan baca satu folder penuh; minta izin Andra bila perlu riset baru) |
 | `CHANGELOG.md` | PR yang mengubah perilaku atau merilis (bagian `[Belum dirilis]` saja) |
 | `scripts/measure.ps1` | sebelum menulis angka RAM/CPU (aturan 5) |
 | `docs/GITHUB-SETUP.md` | mengatur repo, CI, atau proteksi branch |
 | `docs/LOG.md`, `docs/PANDUAN-ANDRA.md` | `LOG` hanya ditulisi di akhir sesi; `PANDUAN` hanya bila perlu |
 
-`docs/riset/` **diabaikan dulu** atas keputusan Andra: jangan dibaca kecuali diminta.
+Jangan membaca `docs/riset/` secara massal; ikuti aturan tabel pemicu di atas agar hemat kuota.
 
 ## 1. Proyek & lingkungan
 
