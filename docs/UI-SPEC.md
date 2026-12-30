@@ -1,6 +1,6 @@
 # UI-SPEC.md — Deskripsi tampilan target
 
-Referensi gambar: `docs/reference/screenshot-target.png` (layar 1920x1080). Ukuran di bawah adalah perkiraan dari screenshot, boleh disesuaikan. Tampilan ini mirip Seelen UI. Kita membuat gaya yang mirip, tapi ikon dan aset memakai milik kita sendiri (font Segoe MDL2 Assets), bukan salinan aset Seelen.
+Referensi gambar: `docs/reference/screenshot-target.webp` (dikompres dari 1920x1080 ke 1280x720, hanya referensi awal; jangan dibuka agent tanpa izin pemilik). Ukuran di bawah adalah perkiraan dari screenshot, boleh disesuaikan. Tampilan ini mirip Seelen UI. Kita membuat gaya yang mirip, tapi ikon dan aset memakai milik kita sendiri (font Segoe MDL2 Assets), bukan salinan aset Seelen.
 
 ## Gaya umum
 

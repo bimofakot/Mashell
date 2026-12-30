@@ -8,7 +8,7 @@ Baca file ini PERTAMA di setiap sesi baru, termasuk saat pindah akun. Bacaan waj
 | `docs/ROADMAP.md` | mengerjakan sebuah tahap (baca bagian tahap itu saja, misalnya 3b) atau memilih/mengubah urutan tahap |
 | `docs/ARCHITECTURE.md` | menambah/memindah modul, file, atau crate, atau mengubah aliran data |
 | `docs/DECISIONS.md` | mencatat keputusan baru (cek nomor D terakhir), perubahan berisiko menyalahi keputusan lama (lihat aturan 6), atau ada pertanyaan terbuka yang relevan |
-| `docs/UI-SPEC.md` | mengerjakan tampilan; gambar `docs/reference/screenshot-target.png` hanya bila perlu pembanding visual |
+| `docs/UI-SPEC.md` | mengerjakan tampilan; gambar `docs/reference/screenshot-target.webp` (referensi awal saja) **jangan dibuka** tanpa izin Andra dengan tujuan yang jelas |
 | `docs/RISET-FITUR.md` | mengerjakan sebuah fitur: baca hanya bagian fitur itu, bukan seluruh file |
 | `CHANGELOG.md` | PR yang mengubah perilaku dan saat merilis (aturan 5b): baca bagian `[Belum dirilis]` saja |
 | `scripts/measure.ps1` | sebelum menulis angka RAM/CPU (aturan 3, nomor 5) |
@@ -24,7 +24,7 @@ karena terlalu boros limit. Riset lanjutan hanya satu file per sesi dan setelah 
 
 ## 1. Proyek dalam satu paragraf
 
-Mashell (nama kerja, boleh diganti) adalah pengganti Seelen UI yang ringan untuk Windows 10: bar atas, launcher aplikasi, dan dock, semuanya ditulis dengan Rust tanpa webview. Tampilan target ada di `docs/reference/screenshot-target.png`. Dikerjakan bersama pemilik proyek (Andra) lewat chat, kodenya dijalankan dan diuji sendiri oleh Andra di PC-nya.
+Mashell (nama kerja, boleh diganti) adalah pengganti Seelen UI yang ringan untuk Windows 10: bar atas, launcher aplikasi, dan dock, semuanya ditulis dengan Rust tanpa webview. Tampilan target ada di `docs/reference/screenshot-target.webp` (referensi awal saja). Dikerjakan bersama pemilik proyek (Andra) lewat chat, kodenya dijalankan dan diuji sendiri oleh Andra di PC-nya.
 
 ## 2. Lingkungan pemilik
 

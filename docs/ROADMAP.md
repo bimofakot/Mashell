@@ -89,10 +89,18 @@ Dari uji 0.1.3 di Windows oleh Andra, 27 Des 2026. Riset dan sumber: `docs/RISET
 - [~] Setiap pin bisa dilepas, termasuk pin bawaan. Aplikasi non-pin yang sedang berjalan bisa di-pin dari menunya.
 - [x] Pilihan teknis menu: menu popup native Win32 (`CreatePopupMenu` + `TrackPopupMenu`) — 0 MB RAM tambahan saat idle, tidak terpotong batas pil dock 56px.
 
-### 3d — Auto-hide (opsional, Q19)
+### 3d — Auto-hide (opsional, Q19 / D47)
 
-- [ ] Dock: tiga mode (selalu tampil, sembunyi bila ada jendela yang menutupi dock, auto-hide dari tepi layar). Memakai peristiwa jendela yang sudah ada (D34) dan hitungan persegi panjang yang murni dan bisa dites di Linux. Bawaan tetap tampil.
-- [ ] Topbar: sembunyi saat aplikasi layar penuh (film, game) lewat `ABN_FULLSCREENAPP` dari appbar (callback appbar ditunda sejak D17, kini dikerjakan), kembali saat keluar layar penuh. Tanpa timer polling.
+- [~] Dock: tiga mode (selalu tampil, sembunyi bila ada jendela yang menutupi dock, auto-hide dari tepi layar). Sudah masuk 0.1.7 (PR #20), tetapi **bug**: masih terlalu agresif, area pemicu meliputi seluruh tepi bawah (seharusnya hanya area dock), dan dock langsung sembunyi saat mouse bergerak memilih ikon.
+- [~] Topbar: sembunyi saat aplikasi layar penuh lewat `ABN_FULLSCREENAPP`. Sudah masuk 0.1.7 (PR #20), tetapi **bug**: belum menutup/menyembunyikan topbar saat fullscreen.
+
+### Bug terbuka dari uji 0.1.7 (30 Des 2026)
+
+- [ ] **Topbar fullscreen**: topbar belum tertutup/smart hide saat aplikasi layar penuh.
+- [ ] **Dock auto-hide area pemicu**: seluruh tepi bawah memicu dock muncul; harus dibatasi hanya di area dock.
+- [ ] **Dock auto-hide terlalu agresif**: dock langsung sembunyi saat mouse diarahkan untuk mengklik ikon, sehingga tidak sempat diklik (perlu jeda/hysteresis dan cek apakah kursor di atas dock).
+- [ ] **Ikon Wi-Fi tidak akurat**: indikator sinyal selalu penuh, tidak mengikuti kekuatan sinyal Wi-Fi sebenarnya.
+- [ ] **Menu topbar (suara, notif, pengaturan cepat, Wi-Fi)**: akan dirancang ulang memakai menu/flyout buatan sendiri bersama rencana system tray minimal (D51).
 
 ### 3e — Realtime dan ketahanan (opsional, D37)
 
@@ -109,7 +117,8 @@ Tambahan dari uji 0.1.3 (Andra, 27 Des 2026):
 
 - [ ] Launcher (`Alt+Space`): klik kanan pada aplikasi dengan "Pin to launcher" (daftar terpisah dari pin dock). Tampilan awal hanya aplikasi ter-pin, tombol "All apps" menampilkan seluruh aplikasi terpasang (Q23).
 - [ ] Menu profil: nama `andra` di bar dan launcher bisa diklik, memunculkan dropdown pintasan (Q22).
-- [ ] Pengaturan Mashell (Q21): tempat kunci opsional D37, autostart (D27), cek pembaruan (D35), pin. Pil "Update X" dibuat lebih mencolok dan juga tampil di Pengaturan (Q22).
+- [ ] Pengaturan Mashell (Q21 / D52): jendela GUI Slint *lazy* + hide untuk kunci opsional D37, autostart (D27), cek pembaruan (D35), pin. Pil "Update X" warna aksennya disesuaikan setelah Q14 final.
+- [ ] **Tahap akhir / backlog**: set ikon aplikasi lengkap & fallback sendiri agar tidak ada ikon kosong lintas pengguna (open source).
 
 ## Tahap 5 — Pemakaian harian
 

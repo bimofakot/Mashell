@@ -54,6 +54,11 @@ Format: keputusan, alasan, status. Perubahan keputusan ditambahkan sebagai entri
 | D47 | Mode auto-hide dock & topbar (Q19, Tahap 3d): dock bawaannya **smart auto-hide (intellihide)** — tetap tampil saat desktop kosong, sembunyi otomatis bila ada jendela menutupi area dock atau saat layar penuh aktif, muncul kembali saat kursor ke tepi bawah layar. Mode lain (`always`, `auto_hide`) diatur di `config.toml` (`dock_mode`). Topbar otomatis sembunyi saat aplikasi layar penuh aktif (`topbar_hide_fullscreen = true` di `config.toml`) | Jawaban Andra untuk Q19, 30 Des 2026 |
 | D48 | Recycle Bin realtime & pelacakan jendela (Q20, Tahap 3e): pakai `SHChangeNotifyRegister` pada jendela pesan tersembunyi + polling cadangan lambat (60 detik). Jendela Recycle Bin dipisahkan dari File Explorer di dock sehingga indikator aktif/penghitung menyala pada ikon Recycle Bin sendiri | Jawaban Andra untuk Q20, 30 Des 2026 |
 | D49 | Strategi merge dan laporan CI PR (merevisi D44 dan D46): bawaan merge PR diubah dari *Squash and merge* ke **Create a merge commit** (*Squash and merge* opsional untuk kasus tertentu). Alur tetap 1 PR per versi, tetapi commit di dalam PR wajib bersih, atomik, dan dipisah sesuai topik/jenis perubahan mengikuti standar Conventional Commits agar riwayat mudah dilacak. Laporan otomatis `scripts/ci/komentar.py` selalu menulis/memperbarui komentar PR baik saat CI merah maupun hijau beserta ringkasan status tiap job | Permintaan Andra, 30 Des 2026 |
+| D50 | Identitas pengguna di bar & launcher (menjawab Q7): nama pengguna diambil dari akun Windows yang aktif (bila belum login / tidak terbaca, pakai nama PC / default). Foto profil mencoba mengambil gambar asli foto akun Windows jika tersedia di penyimpanan; bila tidak ditemukan, jatuh ke fallback akun Windows / inisial | Keputusan Andra, 30 Des 2026 |
+| D51 | Taskbar, system tray, dan flyout topbar (menjawab Q15; merevisi D5 dan D19): taskbar Windows tetap direncanakan disembunyikan penuh (D26) **dengan syarat** Mashell menyediakan system tray minimal buatan sendiri dan menu/flyout buatan sendiri (suara, notifikasi, pengaturan cepat, Wi-Fi dengan indikator sinyal akurat) sehingga tidak bergantung penuh pada flyout Windows. Tetap diupayakan seringan mungkin (kenaikan RAM wajar diperbolehkan bila memang dibutuhkan) | Keputusan Andra, 30 Des 2026 |
+| D52 | Pengaturan Mashell (menjawab Q21): berupa jendela GUI Slint tersendiri, dibuat *lazy* (hanya saat pertama dibuka) lalu di-hide (bukan dihancurkan) saat ditutup agar RAM idle tetap irit | Keputusan Andra, 30 Des 2026 |
+| D53 | Menu profil & pil "Update X" (menjawab Q22): nama akun Windows + foto profil (D50) di bar dan launcher membuka dropdown berisi *Pengaturan Mashell, Kunci, Keluar akun, Daya (Tidur/Restart/Matikan), Mulai ulang Mashell, Keluar Mashell, Tentang/Versi*. Warna aksen pil "Update X" akan disesuaikan ulang setelah gaya/logo Mashell (Q14) final | Keputusan Andra, 30 Des 2026 |
+| D54 | Tampilan awal & pin default launcher (menjawab Q23): launcher selalu kembali ke tampilan pin saat dibuka ulang. Sediakan daftar pin default aplikasi umum (browser, office, dll.) yang otomatis disembunyikan bila aplikasi tidak terpasang. Untuk set ikon aplikasi lengkap/fallback lintas pengguna (open source), dikerjakan paling akhir | Keputusan Andra, 30 Des 2026 |
 | D15 | Repo: https://github.com/bimofakot/Mashell | Dibuat Andra, 24 Des 2026. |
 
 ## Pertanyaan terbuka
@@ -66,20 +71,20 @@ Format: keputusan, alasan, status. Perubahan keputusan ditambahkan sebagai entri
 | Q4 | LISENSI TERJAWAB (D22). Repo publik, lisensi GPL-3.0-only | selesai |
 | Q5 | TERJAWAB, lihat D18 | selesai |
 | Q6 | TERJAWAB untuk v1, lihat D18 | selesai |
-| Q7 | Foto profil di launcher dan bar: ambil dari akun Windows atau pakai inisial? | Tahap 1/2 |
+| Q7 | ~~Foto profil di launcher dan bar~~ TERJAWAB, lihat D50 | selesai (D50) |
 | Q8 | TERJAWAB: jendela disembunyikan, bukan dihancurkan (ROADMAP Tahap 2) | selesai |
 | Q9 | TERJAWAB, lihat D26 | selesai |
 | Q10 | TERJAWAB, lihat D28 | selesai |
 | Q11 | TERJAWAB, lihat D27 | selesai |
 | Q12 | TERJAWAB, lihat D29 | selesai |
 | Q13 | TERJAWAB, lihat D35 (aktif) | selesai |
-| Q14 | Gaya logo Mashell (bentuk, warna, kesan). Agent bisa mengajukan 2 sampai 3 usulan SVG | Tahap 5 |
-| Q15 | Taskbar disembunyikan sepenuhnya (D26) tetapi system tray ditunda (D5): ikon aplikasi latar jadi tidak terjangkau. Pilihan: tetap auto-hide (D9), atau tray minimal sendiri. Seelen UI menutup celah ini dengan plugin tray | Sebelum Tahap 5 mengerjakan D26 |
+| Q14 | Gaya logo Mashell (bentuk, warna, kesan). Agent akan mengajukan 2 sampai 3 usulan SVG saat Tahap 5 | Ditunda ke Tahap 5 |
+| Q15 | ~~Taskbar disembunyikan vs system tray~~ TERJAWAB, lihat D51 (buat tray minimal + flyout ringan buatan sendiri) | selesai (D51) |
 | Q16 | TERJAWAB, lihat D35 (unduh dan tukar otomatis) | selesai |
 | Q17 | TERJAWAB, lihat D45 (berkas terpisah `pins.toml`, daftar dock dan launcher dipisah) | selesai |
-| Q18 | Pemisahan PWA Chrome dari jendela Chrome biasa: dibedakan lewat AppUserModelID jendela (agent condong ke ini, murah, tanpa membaca command line proses), atau lewat argumen `--app-id`? Ikon PWA: D20 melarang ikon exe di proses utama, jadi slot PWA tampil dengan huruf awal sampai ada cache ikon (proses anak) untuk jendela | Sebelum Tahap 3b butir 4 |
+| Q18 | ~~Pemisahan PWA Chrome~~ TERJAWAB lewat AppUserModelID jendela, selesai di PR #19 (`51f8c22`) | selesai |
 | Q19 | ~~Mode auto-hide dock & topbar~~ Dijawab di D47: dock bawaan smart auto-hide (`intellihide`), opsi `always`/`auto_hide` di `config.toml`; topbar sembunyi saat fullscreen aktif | Selesai (D47) |
 | Q20 | ~~Recycle Bin realtime~~ Dijawab di D48: `SHChangeNotifyRegister` + polling cadangan lambat, dan jendela Recycle Bin dipisah dari File Explorer di dock | Selesai (D48) |
-| Q21 | Pengaturan Mashell: jendela GUI sendiri (Slint, disembunyikan bukan dihancurkan, seperti launcher) atau `config.toml` dulu dan GUI di Tahap 4? Menyangkut RAM (jendela tambahan) | Sebelum Tahap 4 |
-| Q22 | Menu profil `andra` di bar dan launcher: isi dropdown (Pengaturan Mashell, kunci, keluar akun, daftar daya, tentang/versi, mulai ulang Mashell, keluar Mashell)? Dan pil "Update X" dipindah ke mana (usul: tetap di bar tapi dengan warna aksen ungu, plus baris di menu profil/Pengaturan) | Sebelum Tahap 4 |
-| Q23 | Launcher: tampilan awal hanya pin launcher, tombol "All apps" membuka daftar penuh. Setelah ditutup, kembali ke tampilan pin atau mengingat pilihan terakhir? | Sebelum Tahap 4 |
+| Q21 | ~~Pengaturan Mashell~~ TERJAWAB, lihat D52 (GUI Slint *lazy* + hide) | selesai (D52) |
+| Q22 | ~~Menu profil & pil Update X~~ TERJAWAB, lihat D53 | selesai (D53) |
+| Q23 | ~~Launcher tampilan awal~~ TERJAWAB, lihat D54 (selalu kembali ke pin + pin default) | selesai (D54) |

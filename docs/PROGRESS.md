@@ -4,11 +4,10 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 ## Status sekarang
 
-- Versi **0.1.6** sudah rilis. **Tahap 3.5 (installer, uninstaller, pembaruan) selesai** dan lulus uji Andra 29 Des 2026:
-  pasang ulang dan uninstall saat Mashell aktif tidak menyisakan ruang appbar; pembaruan versi terpasang (0.1.3 lokal ke 0.1.4) mulus.
-- **Tahap 3 (dock) selesai secara fungsi.** Temuan uji dan permintaan fitur Andra dicatat di `ROADMAP.md` (Tahap 3b sampai 3e, 4, 5),
-  `DECISIONS.md` (D36, D37, Q17 sampai Q24), dan riset di `RISET-FITUR.md`.
-- Terbuka: Q14 (gaya logo), Q15 (taskbar vs tray), Q21 sampai Q23 (rancangan Tahap 4). Q17, Q18, Q19, Q20, dan Q24 sampai Q26 sudah dijawab (D40 sampai D48).
+- Versi **0.1.7** sudah di-merge ke `main` (PR #20, `d2bac42`): memuat Tahap 3c (D45/Q17), 3d (D47/Q19), dan 3e (D48/Q20). PR #21 (`057184d`, D49) juga sudah di-merge.
+- **Semua pertanyaan Tahap 4 sudah dijawab (30 Des 2026):** Q7 (D50), Q15 (D51), Q18 (selesai di PR #19), Q21 (D52), Q22 (D53), Q23 (D54). Hanya **Q14** (gaya logo) yang sengaja ditunda ke Tahap 5.
+- **Bug terbuka dari uji 0.1.7** dicatat di `docs/ROADMAP.md` (topbar fullscreen, dock auto-hide terlalu agresif & area pemicu, ikon Wi-Fi selalu penuh, rencana menu/flyout topbar & tray minimal sendiri).
+- `docs/reference/screenshot-target.png` (2,2 MB) sudah dikompres menjadi `docs/reference/screenshot-target.webp` (56 KB) dan hanya dibuka dengan izin Andra.
 - Repo: https://github.com/bimofakot/Mashell. OS uji: Windows 10 Enterprise LTSC 21H2 (build 19044.7943).
 - Keterbatasan sandbox agent: `src/win/*` tidak bisa dibuild di Linux (target Windows tidak bisa dipasang), jadi kode Win32 baru teruji lewat build Andra dan CI.
 
@@ -26,8 +25,8 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 5. PR #18 `ci/streamline-workflow` (D44) sudah di-merge ke `main` (`ef504e1`).
 6. PR #19 `feat/split-pwa-aumid` (Tahap 3b butir 4 / Q18) sudah di-merge ke `main` (`51f8c22`).
 7. PR #20 `feat/dock-context-menu-pins` (**0.1.7**) sudah di-merge ke `main` (`d2bac42`) dengan *Create a merge commit*: memuat Tahap 3c (D45/Q17), 3d (D47/Q19), dan 3e (D48/Q20).
-8. Branch `ci/merge-commit-and-report` (D49): pembaruan aturan *Create a merge commit* sebagai bawaan (commit atomik per topik) dan `scripts/ci/komentar.py` agar selalu menulis komentar status CI merah/hijau di PR. Menunggu push, PR, dan merge.
-9. Lanjut ke Tahap 4 (Q21 sampai Q23: pengaturan GUI, menu profil, launcher).
+8. PR #21 `ci/merge-commit-and-report` (D49) sudah di-merge ke `main` (`057184d`).
+9. **Prioritas berikutnya (0.1.8):** perbaiki bug uji 0.1.7 (topbar fullscreen, dock auto-hide area pemicu & hysteresis, ikon Wi-Fi akurat) dalam branch/PR terpisah sebelum mulai Tahap 4 (D50–D54: identitas/foto profil, GUI Pengaturan *lazy*, menu profil, pin default launcher, tray minimal & flyout topbar).
 
 ## Pengukuran yang sudah ada
 
@@ -45,11 +44,11 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan Mashell: PR #20 (0.1.7, Tahap 3c/3d/3e) sudah di-merge ke main (d2bac42).
-Perubahan D49 (aturan Create a merge commit & scripts/ci/komentar.py selalu berkomentar status CI merah/hijau)
-disiapkan di branch ci/merge-commit-and-report; cek status PR/merge-nya terlebih dahulu.
-Setelah itu lanjut ke Tahap 4 (putuskan Q21 sampai Q23: pengaturan GUI, menu profil, dan launcher).
-JANGAN baca docs/riset/. Baca AGENTS.md dan docs/PROGRESS.md dulu, lalu ikuti mode kerja sesuai lingkungan di AGENTS.md §4a
-(sandbox atau workspace lokal). Matikan semua background task setelah selesai. "CI merah": AGENTS.md bagian 4b.
-Tanpa trailer atribusi AI di pesan commit dan PR.
+Lanjutkan Mashell: PR #20 (0.1.7, d2bac42) dan PR #21 (D49, 057184d) sudah di-merge ke main.
+Semua keputusan Q7/Q15/Q18/Q21/Q22/Q23 sudah dicatat di DECISIONS.md (D50–D54); Q14 ditunda ke Tahap 5.
+screenshot-target.png sudah dikompres ke screenshot-target.webp (56 KB, jangan dibuka tanpa izin Andra).
+Tugas berikutnya: perbaiki bug uji 0.1.7 yang tercatat di ROADMAP.md (topbar fullscreen, dock smart auto-hide
+area pemicu & terlalu agresif saat memilih ikon, ikon Wi-Fi selalu penuh). Setelah beres, lanjut ke Tahap 4
+(D50–D54). JANGAN baca docs/riset/. Baca AGENTS.md dan docs/PROGRESS.md dulu, ikuti alur kerja lokal di AGENTS.md §4a.
+Matikan semua background task setelah selesai. "CI merah": AGENTS.md bagian 4b. Tanpa trailer atribusi AI.
 ```

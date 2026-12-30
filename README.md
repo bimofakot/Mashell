@@ -10,7 +10,7 @@ Bar atas, launcher aplikasi, dan dock bergaya Linux untuk Windows 10 yang **ring
 Slint, **tanpa webview, Electron, atau Chromium**. Dibuat untuk PC dengan RAM kecil yang kewalahan memakai
 pengganti shell berbasis webview.
 
-![Target tampilan](docs/reference/screenshot-target.png)
+![Target tampilan](docs/reference/screenshot-target.webp)
 
 *Target tampilan (gambar referensi, bukan tangkapan layar Mashell). Bar atas dan launcher sudah berjalan, dock belum.*
 
