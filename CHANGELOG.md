@@ -20,6 +20,9 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
+### Ditambahkan
+- Foto profil asli akun Windows (D50) di topbar dan footer launcher, dibaca dari registry `AccountPicture\Users\<SID>` atau `ProgramData\Microsoft\User Account Pictures` dengan fallback ke inisial nama pengguna.
+
 Rencana: widget musik, tray minimal & flyout topbar (Tahap 4 lanjutan), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
 
 ## [0.1.9] - 2026-12-30
