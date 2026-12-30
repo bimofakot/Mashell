@@ -96,10 +96,11 @@ Dari uji 0.1.3 di Windows oleh Andra, 27 Des 2026. Riset dan sumber: `docs/RISET
 
 ### Bug terbuka dari uji 0.1.7 (30 Des 2026)
 
-- [ ] **Topbar fullscreen**: topbar belum tertutup/smart hide saat aplikasi layar penuh.
-- [ ] **Dock auto-hide area pemicu**: seluruh tepi bawah memicu dock muncul; harus dibatasi hanya di area dock.
-- [ ] **Dock auto-hide terlalu agresif**: dock langsung sembunyi saat mouse diarahkan untuk mengklik ikon, sehingga tidak sempat diklik (perlu jeda/hysteresis dan cek apakah kursor di atas dock).
-- [ ] **Ikon Wi-Fi tidak akurat**: indikator sinyal selalu penuh, tidak mengikuti kekuatan sinyal Wi-Fi sebenarnya.
+- [x] **Topbar fullscreen**: topbar disembunyikan saat aplikasi layar penuh (0.1.8, lulus uji lokal).
+- [x] **Topbar turun ke bawah setelah kill paksa**: `abd.rc.top = 0` dipaksa sebelum `ABM_SETPOS` (0.1.8).
+- [x] **Dock auto-hide area pemicu**: dibatasi hanya pada rentang horizontal pil dock (0.1.8, lulus uji lokal).
+- [x] **Dock auto-hide terlalu agresif**: area aktif penuh saat tampil + jeda hysteresis 600 ms sebelum sembunyi (0.1.8, lulus uji lokal).
+- [x] **Ikon Wi-Fi tidak akurat**: membaca sinyal aktual lewat `WlanQueryInterface` 0–3 bar (0.1.8, lulus uji lokal).
 - [ ] **Menu topbar (suara, notif, pengaturan cepat, Wi-Fi)**: akan dirancang ulang memakai menu/flyout buatan sendiri bersama rencana system tray minimal (D51).
 
 ### 3e — Realtime dan ketahanan (opsional, D37)
