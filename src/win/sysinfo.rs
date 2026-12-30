@@ -95,3 +95,65 @@ pub fn user_name() -> String {
     // `len` sudah termasuk karakter null di akhir.
     String::from_utf16_lossy(&buf[..(len as usize).saturating_sub(1)])
 }
+
+/// Kekuatan sinyal Wi-Fi saat ini dalam 0..=3 bar (0 = putus/tidak ada, 1 = lemah, 2 = sedang, 3 = penuh).
+/// Bila gagal membaca atau tidak ada antarmuka Wi-Fi, mengembalikan 0.
+pub fn wifi_signal_bars() -> i32 {
+    use std::ffi::c_void;
+    use windows::Win32::NetworkManagement::WiFi::{
+        WLAN_CONNECTION_ATTRIBUTES, WLAN_INTERFACE_INFO_LIST, WLAN_OPCODE_VALUE_TYPE,
+        WlanCloseHandle, WlanEnumInterfaces, WlanFreeMemory, WlanOpenHandle, WlanQueryInterface,
+        wlan_interface_state_connected, wlan_intf_opcode_current_connection,
+    };
+
+    let mut negotiated: u32 = 0;
+    let mut handle = windows::Win32::Foundation::HANDLE::default();
+    // SAFETY: parameter output lokal dan valid selama panggilan.
+    let rc = unsafe { WlanOpenHandle(2, None, &mut negotiated, &mut handle) };
+    if rc != 0 {
+        return 0;
+    }
+
+    let mut list_ptr: *mut WLAN_INTERFACE_INFO_LIST = std::ptr::null_mut();
+    let mut bars = 0;
+    // SAFETY: `handle` valid dari `WlanOpenHandle`; memori `list_ptr` dibebaskan dengan `WlanFreeMemory`.
+    unsafe {
+        if WlanEnumInterfaces(handle, None, &mut list_ptr) == 0 && !list_ptr.is_null() {
+            let count = (*list_ptr).dwNumberOfItems as usize;
+            let base = (*list_ptr).InterfaceInfo.as_ptr();
+            for i in 0..count {
+                let info = &*base.add(i);
+                if info.isState != wlan_interface_state_connected {
+                    continue;
+                }
+                let mut data_size: u32 = 0;
+                let mut data_ptr: *mut c_void = std::ptr::null_mut();
+                let mut opcode_type = WLAN_OPCODE_VALUE_TYPE(0);
+                if WlanQueryInterface(
+                    handle,
+                    &info.InterfaceGuid,
+                    wlan_intf_opcode_current_connection,
+                    None,
+                    &mut data_size,
+                    &mut data_ptr,
+                    Some(&mut opcode_type),
+                ) == 0
+                    && !data_ptr.is_null()
+                {
+                    let conn = &*(data_ptr as *const WLAN_CONNECTION_ATTRIBUTES);
+                    let q = conn.wlanAssociationAttributes.wlanSignalQuality;
+                    bars = match q {
+                        0..=33 => 1,
+                        34..=66 => 2,
+                        _ => 3,
+                    };
+                    WlanFreeMemory(data_ptr);
+                    break;
+                }
+            }
+            WlanFreeMemory(list_ptr as *const c_void);
+        }
+        let _ = WlanCloseHandle(handle, None);
+    }
+    bars
+}

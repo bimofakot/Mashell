@@ -107,6 +107,9 @@ pub mod sysinfo {
     pub fn user_name() -> String {
         String::new()
     }
+    pub fn wifi_signal_bars() -> i32 {
+        3
+    }
     #[derive(Default, Clone, Copy)]
     pub struct Clock {
         pub day_of_week: u16,

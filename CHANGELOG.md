@@ -22,6 +22,14 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
 
+## [0.1.8] - 2026-12-30
+
+### Diperbaiki
+- Topbar kini disembunyikan saat aplikasi layar penuh di latar depan (polling ringan 300 ms) dan dipulihkan gaya tool window-nya saat kembali tampil.
+- Topbar dipaksa tetap menempel di tepi paling atas (`y = 0`) setelah Mashell dimatikan paksa (mis. lewat Task Manager) dan dibuka ulang.
+- Area pemicu auto-hide/intellihide dock dibatasi hanya di rentang horizontal pil dock (bukan seluruh tepi bawah), area aktif diperluas mencakup tinggi pil saat tampil, dan ditambah jeda hysteresis 600 ms sebelum sembunyi.
+- Ikon Wi-Fi di topbar kini membaca kekuatan sinyal aktual lewat `WlanQueryInterface` (0–3 bar, lengkung tidak aktif diredupkan).
+
 ## [0.1.7] - 2026-12-30
 
 ### Ditambahkan

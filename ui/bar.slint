@@ -66,21 +66,45 @@ component IconButton inherits IconFrame {
 // tidak simetris di dalam kotaknya sehingga tampak bergeser. Kotak gambar 16x16 dipusatkan,
 // dan bentuknya sudah dihitung agar bounding box-nya tepat di tengah (x dan y = 8).
 component WifiButton inherits IconFrame {
+    in property <int> bars: 3;
     Rectangle {
         width: 16px;
         height: 16px;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
 
+        // Lengkung luar (bar 3)
         Path {
             width: 100%;
             height: 100%;
             viewbox-width: 16;
             viewbox-height: 16;
-            stroke: white;
+            stroke: root.bars >= 3 ? white : #ffffff40;
             stroke-width: 1.5px;
             stroke-line-cap: round;
-            commands: "M 0.58 5.23 A 10.5 10.5 0 0 1 15.42 5.23 M 3.05 7.70 A 7 7 0 0 1 12.95 7.70 M 5.53 10.18 A 3.5 3.5 0 0 1 10.47 10.18";
+            commands: "M 0.58 5.23 A 10.5 10.5 0 0 1 15.42 5.23";
+        }
+        // Lengkung tengah (bar 2)
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 16;
+            viewbox-height: 16;
+            stroke: root.bars >= 2 ? white : #ffffff40;
+            stroke-width: 1.5px;
+            stroke-line-cap: round;
+            commands: "M 3.05 7.70 A 7 7 0 0 1 12.95 7.70";
+        }
+        // Lengkung dalam (bar 1)
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 16;
+            viewbox-height: 16;
+            stroke: root.bars >= 1 ? white : #ffffff40;
+            stroke-width: 1.5px;
+            stroke-line-cap: round;
+            commands: "M 5.53 10.18 A 3.5 3.5 0 0 1 10.47 10.18";
         }
         // Titik di bawah lengkung.
         Rectangle {
@@ -89,7 +113,7 @@ component WifiButton inherits IconFrame {
             width: 2.4px;
             height: 2.4px;
             border-radius: 1.2px;
-            background: white;
+            background: root.bars >= 1 ? white : #ffffff40;
         }
     }
 }
@@ -105,6 +129,7 @@ export component Bar inherits Window {
     in property <string> time-text: "";
     in property <string> ram-text: "";
     in property <string> user-name: "";
+    in property <int> wifi-bars: 3;
     // Kosong = tidak ada pembaruan. Terisi = pembaruan sudah terunduh dan siap ditukar (D35).
     in property <string> update-text: "";
 
@@ -171,7 +196,7 @@ export component Bar inherits Window {
             Label { text: root.update-text; }
         }
         Pill {
-            WifiButton { clicked => { root.wifi-clicked(); } }
+            WifiButton { bars: root.wifi-bars; clicked => { root.wifi-clicked(); } }
             IconButton { glyph: "\u{E767}"; clicked => { root.volume-clicked(); } }
             IconButton { glyph: "\u{E7E7}"; clicked => { root.notify-clicked(); } }
             IconButton { glyph: "\u{E713}"; clicked => { root.settings-clicked(); } }
