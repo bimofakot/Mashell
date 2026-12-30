@@ -6,103 +6,146 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010-0078d4)](#persyaratan)
 [![Rust](https://img.shields.io/badge/Rust-tanpa%20webview-dea584)](https://www.rust-lang.org/)
 
-Bar atas, launcher aplikasi, dan dock bergaya Linux untuk Windows 10 yang **ringan**. Ditulis dengan Rust dan
-Slint, **tanpa webview, Electron, atau Chromium**. Dibuat untuk PC dengan RAM kecil yang kewalahan memakai
-pengganti shell berbasis webview.
+Shell desktop ringan untuk Windows 10 (bar atas, launcher aplikasi, dan dock) yang ditulis dengan **Rust** dan **Slint** — **tanpa WebView2, Electron, atau Chromium**. Dirancang untuk PC ber-RAM terbatas sebagai alternatif ringan dari shell desktop berbasis webview.
 
-![Target tampilan](docs/reference/screenshot-target.webp)
+![Referensi tampilan target](docs/reference/screenshot-target.webp)
 
-*Target tampilan (gambar referensi, bukan tangkapan layar Mashell). Bar atas dan launcher sudah berjalan, dock belum.*
+*Gambar referensi target antarmuka (bukan tangkapan layar Mashell). Bar atas, launcher, dock, menu profil, dan jendela pengaturan sudah berjalan; system tray minimal, widget musik, dan penyembunyian taskbar penuh sedang dikerjakan bertahap.*
 
-## Kenapa Mashell
+---
 
-Seelen UI memakai **753,2 MB** RAM di PC pengembang (Asus AIO V222UA, RAM 8 GB, Windows 10 LTSC), dan
-627,1 MB di antaranya adalah proses WebView2. Mashell menyingkirkan webview sama sekali.
+## Fitur Utama
 
-| | Seelen UI | Mashell v0.1.1 |
+- **Bar Atas (*AppBar*):** mencadangkan ruang layar di tepi atas, menampilkan tombol **Apps Menu**, pemantau **CPU% / RAM / tanggal & jam**, indikator **Wi-Fi** (kekuatan sinyal aktual) dan **volume**, pintasan panel Windows, menu profil akun (foto profil/inisial + daya & kontrol sesi), serta pil notifikasi pembaruan. Otomatis sembunyi saat aplikasi layar penuh aktif.
+- **Launcher Aplikasi (`Alt+Space`):** memindai shortcut Start Menu secara terpisah di proses anak (`apps.cache`), pencarian ketik langsung, navigasi keyboard & mouse, footer profil pengguna, serta tombol daya (kunci, tidur, restart, matikan).
+- **Dock:** pil mengambang di bawah layar dengan pemantauan jendela *real-time* (`SetWinEventHook`), pengelompokan per aplikasi & pemisahan PWA (`AppUserModelID`), mode visibilitas `intellihide` / `auto_hide` / `always`, menu klik kanan native (Pin/Unpin, Buka jendela baru, Tutup), dan ikon Recycle Bin.
+- **Pengaturan & Pembaruan Aman:** jendela GUI Pengaturan (*lazy-load* agar RAM idle tetap irit), konfigurasi berbasis TOML (`config.toml` & `pins.toml`), serta pengecekan rilis GitHub terverifikasi SHA-256 yang hanya mengunduh dan memasang setelah persetujuan pengguna.
+
+---
+
+## Efisiensi RAM
+
+Pengganti shell berbasis webview memakan memori besar bahkan saat idle. Pada PC pengembang (Asus AIO V222UA, RAM 8 GB, Windows 10 LTSC 21H2), Seelen UI terukur memakai **753,2 MB** RAM (**627,1 MB** di antaranya berasal dari proses WebView2).
+
+| Modul / Pengukuran | Seelen UI | Mashell (terukur `v0.1.0`–`v0.1.1`) |
 |---|---|---|
-| Bar atas | termasuk dalam angka total | 3,4 MB |
-| Bar + launcher | 753,2 MB (semua modul) | 11,3 MB (setelah 10 kali buka-tutup) |
+| Bar atas | Termasuk total | **3,4 MB** |
+| Bar atas + Launcher | 753,2 MB (semua modul) | **11,1–11,3 MB** (setelah 10× buka-tutup) |
 
-Angka diukur sebagai *Private Bytes* proses pada satu mesin dengan `scripts/measure.ps1`. Hasil di PC lain bisa berbeda,
-dan perbandingannya belum apel-ke-apel karena Seelen UI punya lebih banyak fitur.
+> **Catatan metodologi:** angka diukur sebagai *Private Bytes* (`Private_MB`) melalui [`scripts/measure.ps1`](scripts/measure.ps1) pada satu mesin. Angka dasar di atas berasal dari pengukuran Tahap 1–2 (`v0.1.0`–`v0.1.1`); pengukuran ulang lengkap setelah penambahan dock dan modul baru dijadwalkan pada audit RAM Tahap 5. Perbandingan juga tidak *apples-to-apples* karena cakupan fitur berbeda.
 
-## Status
+---
 
-| Bagian | Status |
-|---|---|
-| Bar atas (jam, CPU, RAM, nama user, pintasan wifi/volume/notifikasi/pengaturan) | Berjalan |
-| Launcher (grid aplikasi, pencarian, menu power) | Berjalan |
-| Dock (pin, penanda aplikasi aktif, Recycle Bin) | Rencana berikutnya |
-| Kontrol musik di dock | Rencana |
-| Autostart dan konfigurasi lewat berkas | Rencana |
-| System tray dan notifikasi sendiri | Ditunda |
+## Status Proyek
 
-Rincian dan alasan ada di [`docs/ROADMAP.md`](docs/ROADMAP.md). Riwayat perubahan ada di [`CHANGELOG.md`](CHANGELOG.md).
+| Komponen | Status | Catatan |
+|---|---|---|
+| Bar atas (*appbar*, jam/CPU/RAM, sinyal Wi-Fi, volume, sembunyi saat fullscreen) | **Berjalan** | Sejak `v0.1.0`, disempurnakan hingga `v0.1.9` |
+| Launcher (`Alt+Space`, `apps.cache`, pencarian, menu daya, foto profil) | **Berjalan** | Pin default & tampilan awal pin dikerjakan di `v0.1.10` |
+| Dock (pin, klik kanan, pengelompokan exe/PWA, `intellihide`, Recycle Bin) | **Berjalan** | Recycle Bin *real-time* & ketahanan di Tahap 3e |
+| Menu profil & Pengaturan Mashell (GUI Slint *lazy*) | **Berjalan** | Ditambahkan di `v0.1.9` |
+| System tray minimal & flyout topbar buatan sendiri | **Sedang dikerjakan** | Target `v0.1.10` (`D51`) |
+| Widget musik (`Windows.Media.Control`) & tema `config.toml` | **Direncanakan** | Tahap 4 lanjutan |
+| Sembunyikan taskbar Windows penuh, autostart opt-in, ikon aplikasi | **Direncanakan** | Tahap 5 (setelah tray & flyout siap) |
+
+Detail peta jalan per versi ada di [`docs/ROADMAP.md`](docs/ROADMAP.md) dan riwayat rilis di [`CHANGELOG.md`](CHANGELOG.md).
+
+---
 
 ## Persyaratan
 
-- Windows 10. Diuji di Windows 10 Enterprise LTSC 21H2 (build 19044). Versi Windows lain belum diuji.
-- Tidak perlu hak admin. Satu-satunya koneksi jaringan adalah cek pembaruan ke github.com (bisa dimatikan, lihat bagian Pembaruan).
+- **OS:** Windows 10 (dikembangkan dan diuji pada Windows 10 Enterprise LTSC 21H2, build `19044`).
+- **Hak akses:** tidak memerlukan hak Administrator (berjalan per-pengguna).
+- **Jaringan:** satu-satunya lalu lintas jaringan adalah cek pembaruan berkala ke `api.github.com` / rilis GitHub via HTTPS (dapat dinonaktifkan).
 
-## Pasang
+---
 
-Ada dua pilihan, keduanya tanpa hak admin, masing-masing dengan berkas `.sha256`.
+## Instalasi
 
-**Installer:** unduh `Mashell-Setup.exe` dari halaman [Releases](https://github.com/bimofakot/Mashell/releases/latest) lalu jalankan. Terpasang di `%LOCALAPPDATA%\Programs\Mashell`, dengan pilihan jalan otomatis saat masuk Windows (bawaan tidak). Copot lewat Pengaturan, Aplikasi; pengaturan dan log hanya dihapus bila Anda menjawab Ya.
+Tersedia dua paket distribusi di halaman [Releases](https://github.com/bimofakot/Mashell/releases/latest), keduanya tanpa hak admin dan disertai berkas checksum `.sha256`.
 
-**Portable:**
+### 1. Installer (Direkomendasikan)
 
-1. Unduh `mashell.exe` (dan `mashell.exe.sha256` bila mau memeriksa) dari rilis terbaru di halaman [Releases](https://github.com/bimofakot/Mashell/releases/latest).
-2. Opsional, cocokkan SHA-256 di PowerShell. Hasilnya harus `True`:
+1. Unduh `Mashell-Setup.exe` (dan opsional `Mashell-Setup.exe.sha256`) dari halaman [Releases](https://github.com/bimofakot/Mashell/releases/latest).
+2. Jalankan installer. Aplikasi dipasang ke `%LOCALAPPDATA%\Programs\Mashell` dengan opsi autostart saat masuk Windows (bawaan nonaktif) dan entri di *Apps & Features*.
+3. Untuk mencopot pemasangan, gunakan **Settings → Apps**, atau jalankan uninstaller bawaan. Data pengguna (`config.toml`, `pins.toml`, log) dipertahankan secara default kecuali Anda memilih menghapusnya saat diminta.
+
+### 2. Portable
+
+1. Unduh `mashell.exe` dan `mashell.exe.sha256` dari rilis terbaru.
+2. *(Opsional)* Verifikasi integritas SHA-256 di PowerShell (hasil harus `True`):
 
    ```powershell
    $hash = (Get-FileHash .\mashell.exe -Algorithm SHA256).Hash
    $hash -eq ((Get-Content .\mashell.exe.sha256).Split(' ')[0]).ToUpper()
    ```
 
-3. Taruh `mashell.exe` di folder sendiri (misalnya `C:\Apps\Mashell`), lalu jalankan.
-4. Disarankan: atur taskbar Windows ke **sembunyi otomatis** (Pengaturan, Personalisasi, Taskbar) agar tidak tumpang tindih.
+3. Letakkan `mashell.exe` di folder yang dapat ditulisi pengguna biasa (misalnya `C:\Apps\Mashell`, **hindari** `C:\Program Files`) lalu jalankan.
+4. *(Disarankan sementara)* Atur taskbar Windows ke **sembunyi otomatis** di *Settings → Personalization → Taskbar* agar tidak bertumpuk dengan dock hingga fitur penyembunyian taskbar penuh (Tahap 5) dirilis.
 
-Rilis lama (0.1.1 dan sebelumnya) berbentuk zip: ekstrak dulu, `mashell.exe` ada di dalamnya.
+> **Mencopot versi portable:** keluar dari Mashell, hapus `mashell.exe` (beserta pintasan `shell:startup` bila dibuat), lalu hapus `%LOCALAPPDATA%\Mashell` dan `%APPDATA%\Mashell` jika ingin membersihkan data.
 
-Versi portable belum punya autostart. Agar jalan otomatis, taruh pintasan `mashell.exe` di folder `shell:startup`.
-
-## Pembaruan
-
-Mashell memeriksa rilis terbaru di GitHub sekitar 15 detik setelah dijalankan, lalu sehari sekali. Sejak 0.1.4 tidak ada yang diunduh atau dipasang tanpa persetujuan:
-
-1. Pil **Update X: unduh** muncul di bar. Klik untuk mengunduh lewat `curl.exe` bawaan Windows (HTTPS saja); SHA-256 dicocokkan.
-2. Klik sekali lagi untuk memasang. Versi terpasang (**Tutup & Pasang Sekarang**) menutup Mashell, menjalankan `Mashell-Setup.exe` secara senyap, lalu membukanya lagi. Versi portable (**Tutup & Perbarui**) menukar exe-nya sendiri.
-
-Hasil cek dicatat di `%LOCALAPPDATA%\Mashell\mashell.log`. `mashell.exe --quit` menutup Mashell yang sedang berjalan dengan rapi.
-
-Folder tempat `mashell.exe` berada harus bisa ditulis tanpa admin (jangan di `C:\Program Files`). Rilis 0.1.1 dan sebelumnya belum punya fitur ini, jadi pasang 0.1.2 sekali secara manual.
-
-Untuk mematikan, tambahkan baris ini di bagian paling atas `%APPDATA%\Mashell\config.toml` (sebelum `[[pin]]` pertama):
-
-```toml
-check_updates = false
-```
-
-**Mencopot versi portable:** tutup Mashell, hapus `mashell.exe` (dan pintasannya bila ada), lalu hapus `%LOCALAPPDATA%\Mashell` (log dan cache) dan `%APPDATA%\Mashell` (pengaturan).
+---
 
 ## Pemakaian
 
 | Aksi | Cara |
 |---|---|
-| Buka/tutup launcher | Klik **Apps Menu** atau tekan **Alt+Space** |
-| Cari aplikasi | Langsung ketik saat launcher terbuka |
-| Pilih / buka | Panah dan **Enter**, atau klik |
-| Tutup launcher | **Esc**, atau klik jendela lain |
-| Menu power | Tombol power di pojok kanan bawah launcher (Restart dan Matikan butuh klik dua kali) |
-| Keluar dari Mashell | Tombol **×** di kiri bar, atau **Ctrl+Alt+Q** |
+| Buka / tutup Launcher | Klik **Apps Menu** di bar atau tekan **Alt+Space** |
+| Cari & jalankan aplikasi | Langsung ketik saat launcher terbuka, lalu **Enter** atau klik |
+| Tutup Launcher | Tekan **Esc** atau klik di luar jendela launcher |
+| Buka jendela / alihkan / minimize lewat Dock | Klik ikon aplikasi di dock (klik ulang aplikasi aktif akan me-minimize) |
+| Pin / Unpin / Tutup aplikasi di Dock | Klik kanan ikon aplikasi di dock |
+| Menu Profil, Pengaturan & Daya | Klik nama/foto profil di bar atas, atau tombol daya di launcher |
+| Keluar rapi dari Mashell | Menu profil → **Keluar Mashell**, tombol **×** di kiri bar, `mashell.exe --quit`, atau hotkey darurat **Ctrl+Alt+Q** |
 
-Jika bar atau jendela terasa bermasalah, **Ctrl+Alt+Q** selalu menutup Mashell dan mengembalikan ruang layar.
+> **Keluar darurat:** jika UI tidak merespons atau ruang layar terasa tertahan, tekan **Ctrl+Alt+Q** (berjalan di thread hotkey terpisah) untuk menutup Mashell dengan rapi dan melepas *AppBar* (`ABM_REMOVE`).
 
-## Build dari sumber
+---
 
-Butuh Rust 1.85 atau lebih baru dan Visual Studio Build Tools (workload *Desktop development with C++*).
+## Konfigurasi
+
+Mashell menyimpan preferensi pengguna di `%APPDATA%\Mashell\config.toml` dan pin hasil klik UI di `%APPDATA%\Mashell\pins.toml`.
+
+Contoh `%APPDATA%\Mashell\config.toml` (opsi tingkat atas wajib berada sebelum tabel `[[pin]]` pertama):
+
+```toml
+check_updates = true
+dock_mode = "intellihide"        # "intellihide" | "always" | "auto_hide"
+topbar_hide_fullscreen = true
+
+[[pin]]
+name = "File Explorer"
+target = "explorer.exe"
+
+[[pin]]
+name = "Command Prompt"
+target = "cmd.exe"
+```
+
+- Sebagian opsi (`dock_mode`, `topbar_hide_fullscreen`, `check_updates`) juga dapat diubah langsung dari jendela **Pengaturan Mashell** (klik profil → *Pengaturan Mashell*).
+- Saat Anda melakukan *Pin / Unpin* dari menu klik kanan di dock, perubahan disimpan ke `pins.toml` (`dock_managed = true`) sehingga `config.toml` dan komentar manual Anda tidak tertimpa.
+
+---
+
+## Pembaruan Otomatis (Dengan Konfirmasi)
+
+Mashell memeriksa rilis stabil terbaru di GitHub ~15 detik setelah mulai, lalu sekali setiap 24 jam. Tidak ada berkas yang diunduh atau dipasang secara diam-diam:
+
+1. Jika versi baru tersedia, pil **Update X: unduh** muncul di bar atas.
+2. Klik pil tersebut untuk mengunduh lewat `curl.exe` bawaan Windows (HTTPS) dan memverifikasi checksum SHA-256.
+3. Klik konfirmasi pemasangan (**Tutup & Pasang Sekarang** untuk installer, atau **Tutup & Perbarui** untuk portable) agar Mashell keluar rapi, memperbarui biner, dan dimulai ulang.
+
+---
+
+## Pengembangan & Build dari Sumber
+
+### Prasyarat
+
+- **Rust** `1.85` atau lebih baru (`rustup`, target `x86_64-pc-windows-msvc`).
+- **Visual Studio Build Tools** dengan workload *Desktop development with C++* (beserta Windows SDK).
+
+### Menjalankan & Memeriksa
 
 ```powershell
 git clone https://github.com/bimofakot/Mashell.git
@@ -110,57 +153,71 @@ cd Mashell
 cargo run --release
 ```
 
-Memeriksa seperti CI:
+Pemeriksaan standar sebelum membuka PR (setara dengan pipeline CI):
 
 ```powershell
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
 cargo build --release --locked
 ```
 
-Mengukur RAM: jalankan Mashell, lalu `pwsh scripts/measure.ps1` dan lihat kolom `Private_MB`.
+Untuk mengukur konsumsi memori proses yang sedang berjalan, jalankan `pwsh scripts/measure.ps1` dan perhatikan kolom `Private_MB`.
 
-## Data dan log
+### Argumen CLI
 
-| Lokasi | Isi |
+- `mashell.exe --quit` — mengirim sinyal keluar rapi (`Local\MashellQuit`) ke instance yang sedang berjalan.
+- `mashell.exe --build-cache` — mode proses anak untuk memindai shortcut Start Menu dan ikon pin lalu keluar.
+- `mashell.exe --debug-windows` — diagnostik pemantauan jendela ke log selama 30 detik.
+
+---
+
+## Struktur Proyek & Data Runtime
+
+```text
+Mashell/
+├── src/                 # Kode Rust inti (bar, launcher, dock, settings, update, config)
+│   └── win/             # Seluruh pembungkus Win32 API & unsafe (appbar, hook, shell, audio, wifi)
+├── ui/                  # Antarmuka deklaratif Slint (bar, launcher, dock, settings)
+├── installer/           # Skrip Inno Setup (mashell.iss)
+├── scripts/             # Skrip pengukuran RAM (measure.ps1) dan utilitas CI
+├── docs/                # Arsitektur, roadmap, keputusan, riset, dan log
+└── .github/             # Workflow CI/Release, Dependabot, dan template PR/Issue
+```
+
+| Berkas / Folder Data | Fungsi |
 |---|---|
-| `%LOCALAPPDATA%\Mashell\mashell.log` | Log (dipotong otomatis bila lebih dari 256 KB) |
-| `%LOCALAPPDATA%\Mashell\apps.cache` | Cache daftar aplikasi dan ikon, dibuat ulang bila lebih dari 6 jam |
+| `%APPDATA%\Mashell\config.toml` | Konfigurasi manual & pengaturan dasar |
+| `%APPDATA%\Mashell\pins.toml` | Daftar pin dock & launcher yang dikelola dari UI |
+| `%LOCALAPPDATA%\Mashell\mashell.log` | Log aplikasi (dipotong otomatis di atas 256 KB) |
+| `%LOCALAPPDATA%\Mashell\apps.cache` & `pins.cache` | Cache biner daftar aplikasi dan ikon (disegarkan per 6 jam) |
+
+---
 
 ## Dokumentasi
 
-| Berkas | Untuk apa |
+| Dokumen | Deskripsi |
 |---|---|
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Tahapan dan syarat selesai |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Rancangan teknis |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Keputusan dan alasannya |
-| [`docs/UI-SPEC.md`](docs/UI-SPEC.md) | Deskripsi tampilan target |
-| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Posisi pekerjaan terakhir dan pengukuran RAM |
-| [`docs/LOG.md`](docs/LOG.md) | Arsip log sesi dan daftar uji tahap lama |
-| [`docs/PANDUAN-ANDRA.md`](docs/PANDUAN-ANDRA.md) | Catatan pemilik: alur harian, menyiapkan akun, sinkron memori, pindah akun |
-| [`docs/GITHUB-SETUP.md`](docs/GITHUB-SETUP.md) | Pengaturan repositori yang harus dilakukan lewat web GitHub |
-| [`AGENTS.md`](AGENTS.md) | Aturan kerja untuk AI dan kontributor |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Peta jalan aktif per versi, target berikutnya, dan ringkasan tahap selesai |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Rancangan teknis dan pemisahan modul UI / Win32 |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Keputusan arsitektur & produk aktif (arsip sejarah di [`docs/DECISIONS-ARCHIVE.md`](docs/DECISIONS-ARCHIVE.md)) |
+| [`docs/UI-SPEC.md`](docs/UI-SPEC.md) | Spesifikasi visual antarmuka |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Status pekerjaan terkini dan langkah berikutnya |
+| [`docs/LOG.md`](docs/LOG.md) | Arsip catatan sesi dan riwayat uji |
+| [`docs/GITHUB-SETUP.md`](docs/GITHUB-SETUP.md) | Panduan konfigurasi repositori dan proteksi branch GitHub |
+| [`AGENTS.md`](AGENTS.md) | Aturan kerja dan disiplin pengembangan untuk AI & kontributor |
 
-## Struktur
+---
 
-```
-src/         kode Rust (win/ berisi semua pemanggilan Win32)
-ui/          tampilan Slint (bar, launcher)
-scripts/     pengukuran RAM dan skrip pendukung CI
-docs/        dokumentasi proyek
-.github/     workflow CI dan rilis, template issue dan pull request
-```
+## Berkontribusi & Keamanan
 
-## Berkontribusi
-
-Baca [`CONTRIBUTING.md`](CONTRIBUTING.md) dan [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Celah keamanan: lihat [`SECURITY.md`](SECURITY.md).
+Kontribusi sangat terbuka — silakan baca [`CONTRIBUTING.md`](CONTRIBUTING.md) dan [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) terlebih dahulu.
+Untuk pelaporan celah keamanan, lihat [`SECURITY.md`](SECURITY.md).
 
 ## Lisensi
 
-[GPL-3.0-only](LICENSE). Mashell memakai [Slint](https://slint.dev) lewat opsi lisensi GPLv3-nya.
-Pustaka lain mengikuti lisensinya masing-masing.
+Didistribusikan di bawah lisensi **[GPL-3.0-only](LICENSE)**. Mashell menggunakan [Slint](https://slint.dev) di bawah lisensi GPLv3; dependensi lain mengikuti lisensinya masing-masing.
 
-## Terima kasih
+## Kredit
 
-[Slint](https://slint.dev), [windows-rs](https://github.com/microsoft/windows-rs), dan proyek yang menginspirasi:
-Seelen UI, YASB, GlazeWM, Zebar, komorebi.
+Dibangun dengan [Slint](https://slint.dev) dan [windows-rs](https://github.com/microsoft/windows-rs). Terinspirasi oleh Seelen UI, YASB, GlazeWM, Zebar, dan komorebi.
