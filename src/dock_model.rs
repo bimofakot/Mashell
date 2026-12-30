@@ -26,6 +26,27 @@ pub fn rects_overlap(a: ScreenRect, b: ScreenRect) -> bool {
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
 }
 
+/// Apakah kursor berada di area pemicu dock (hanya rentang horizontal dock, bukan seluruh tepi bawah).
+/// Bila dock sedang tampil (`visible = true`), area diperluas ke atas mencakup tinggi pil dock.
+pub fn cursor_in_dock_zone(
+    cursor: (i32, i32),
+    dock_rect: ScreenRect,
+    screen_h: i32,
+    edge_px: i32,
+    visible: bool,
+) -> bool {
+    let (cx, cy) = cursor;
+    let in_x = cx >= dock_rect.left && cx <= dock_rect.right;
+    if !in_x {
+        return false;
+    }
+    if visible {
+        cy >= dock_rect.top && cy <= screen_h
+    } else {
+        cy >= screen_h.saturating_sub(edge_px) && cy <= screen_h
+    }
+}
+
 /// Keputusan apakah dock perlu disembunyikan (D47 / Q19).
 pub fn should_hide_dock(
     mode: DockMode,

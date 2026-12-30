@@ -153,8 +153,9 @@ fn main() -> Result<(), slint::PlatformError> {
         win::hotkey::Action::ToggleLauncher => launcher::toggle_from_any_thread(),
     });
 
-    // Jam, CPU, RAM: satu timer 1 detik. Tidak ada timer lain, jadi idle tetap tenang.
+    // Jam, CPU, RAM: satu timer 1 detik. Wi-Fi dicek tiap 5 detik.
     let mut cpu = win::sysinfo::CpuSampler::new();
+    let mut wifi_tick = 0u32;
     let weak = bar.as_weak();
     let stats_timer = Timer::default();
     let mut tick = move || {
@@ -165,6 +166,10 @@ fn main() -> Result<(), slint::PlatformError> {
         if let Some((used, total)) = win::sysinfo::ram_gb() {
             bar.set_ram_text(format!("{used:.0}GB / {total:.0}GB").into());
         }
+        if wifi_tick % 5 == 0 {
+            bar.set_wifi_bars(win::sysinfo::wifi_signal_bars());
+        }
+        wifi_tick = wifi_tick.wrapping_add(1);
         let c = win::sysinfo::local_clock();
         let day = DAYS[usize::from(c.day_of_week) % 7];
         let month = MONTHS[usize::from(c.month.max(1) - 1) % 12];
@@ -172,6 +177,33 @@ fn main() -> Result<(), slint::PlatformError> {
     };
     tick();
     stats_timer.start(TimerMode::Repeated, Duration::from_secs(1), tick);
+
+    // Sembunyikan topbar saat ada aplikasi layar penuh di latar depan.
+    let bar_hwnd = Rc::new(Cell::new(0isize));
+    let bar_hidden = Rc::new(Cell::new(false));
+    let fs_timer = Timer::default();
+    {
+        let bar_hwnd = bar_hwnd.clone();
+        let bar_hidden = bar_hidden.clone();
+        fs_timer.start(TimerMode::Repeated, Duration::from_millis(300), move || {
+            let h = bar_hwnd.get();
+            if h == 0 {
+                return;
+            }
+            let fg = win::windows_watch::foreground();
+            let (sw, sh) = win::window::screen_size();
+            let is_fs = fg != 0
+                && fg != h
+                && win::window::window_rect(fg)
+                    .is_some_and(|(l, t, r, b)| l <= 0 && t <= 0 && r >= sw && b >= sh);
+            if bar_hidden.replace(is_fs) != is_fs {
+                win::window::set_visible(h, !is_fs);
+                if !is_fs {
+                    win::window::set_tool_window(h, true);
+                }
+            }
+        });
+    }
 
     // Jendela asli baru dibuat saat event loop berjalan, jadi HWND dicari berulang
     // (maksimal ~3 detik) lalu appbar didaftarkan satu kali.
@@ -181,6 +213,7 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let timer_for_stop = setup_timer.clone();
         let weak = bar.as_weak();
+        let bar_hwnd = bar_hwnd.clone();
         setup_timer.start(TimerMode::Repeated, Duration::from_millis(30), move || {
             let Some(bar) = weak.upgrade() else {
                 timer_for_stop.stop();
@@ -195,6 +228,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 return;
             };
             timer_for_stop.stop();
+            bar_hwnd.set(h);
             win::window::set_tool_window(h, true);
             let height = (BAR_HEIGHT * bar.window().scale_factor()).round() as i32;
             match win::appbar::register_top(h, height) {

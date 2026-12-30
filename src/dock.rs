@@ -6,8 +6,8 @@
 use crate::appcache;
 use crate::config::{self, DockMode, Pin};
 use crate::dock_model::{
-    ClickAction, DockState, ScreenRect, Slot, click_action, partition_recycle_bin,
-    pins_match_cache, should_hide_dock,
+    ClickAction, DockState, ScreenRect, Slot, click_action, cursor_in_dock_zone,
+    partition_recycle_bin, pins_match_cache, should_hide_dock,
 };
 use crate::handle::hwnd_of;
 use crate::log;
@@ -19,7 +19,7 @@ use slint::{
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 // Ukuran dalam piksel logis, harus sama dengan ui/dock.slint.
 const CELL_W: f32 = 44.0;
@@ -36,8 +36,10 @@ const DEBOUNCE: Duration = Duration::from_millis(120);
 const BIN_POLL_BACKUP: Duration = Duration::from_secs(60);
 /// Jarak tepi bawah layar (piksel fisik) untuk memunculkan kembali dock yang sedang tersembunyi.
 const EDGE_TRIGGER_PX: i32 = 4;
+/// Jeda sebelum menyembunyikan dock setelah kursor meninggalkan area dock (mencegah sembunyi terlalu agresif).
+const HIDE_DELAY: Duration = Duration::from_millis(600);
 /// Interval cek kursor di tepi bawah layar saat auto-hide / intellihide aktif.
-const EDGE_POLL: Duration = Duration::from_millis(200);
+const EDGE_POLL: Duration = Duration::from_millis(120);
 /// Folder Recycle Bin untuk ShellExecute.
 const BIN_FOLDER: &str = "shell:RecycleBinFolder";
 
@@ -67,6 +69,8 @@ struct Controller {
     dock_rect: Cell<ScreenRect>,
     /// Apakah dock saat ini disembunyikan.
     dock_hidden: Cell<bool>,
+    /// Waktu kursor terakhir kali keluar dari area dock (untuk hysteresis sebelum sembunyi).
+    leave_at: Cell<Option<Instant>>,
     /// Timer ringan cek kursor tepi bawah layar saat dock bisa bersembunyi.
     edge_timer: Timer,
 }
@@ -108,6 +112,7 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
         dock_mode,
         dock_rect: Cell::new(ScreenRect::default()),
         dock_hidden: Cell::new(false),
+        leave_at: Cell::new(None),
         edge_timer: Timer::default(),
     });
     c.ui.on_item_clicked(|i| {
@@ -298,8 +303,11 @@ impl Controller {
             return;
         };
         let (sw, sh) = win::window::screen_size();
-        let cursor_at_edge =
-            win::window::cursor_pos().is_some_and(|(_, y)| y >= sh.saturating_sub(EDGE_TRIGGER_PX));
+        let rect = self.dock_rect.get();
+        let currently_visible = !self.dock_hidden.get();
+        let cursor_in_zone = win::window::cursor_pos().is_some_and(|pt| {
+            cursor_in_dock_zone(pt, rect, sh, EDGE_TRIGGER_PX, currently_visible)
+        });
         let fullscreen = fg != 0
             && fg != h
             && win::window::window_rect(fg)
@@ -315,15 +323,26 @@ impl Controller {
                 })
             })
             .collect();
-        let hide = should_hide_dock(
-            self.dock_mode,
-            self.dock_rect.get(),
-            &win_rects,
-            fullscreen,
-            cursor_at_edge,
-        );
+        let want_hide =
+            should_hide_dock(self.dock_mode, rect, &win_rects, fullscreen, cursor_in_zone);
+        let hide = if want_hide && currently_visible {
+            match self.leave_at.get() {
+                Some(t) if t.elapsed() >= HIDE_DELAY => true,
+                Some(_) => false,
+                None => {
+                    self.leave_at.set(Some(Instant::now()));
+                    false
+                }
+            }
+        } else {
+            self.leave_at.set(None);
+            want_hide
+        };
         if self.dock_hidden.replace(hide) != hide {
             win::window::set_visible(h, !hide);
+            if !hide {
+                win::window::set_tool_window(h, true);
+            }
         }
     }
 
