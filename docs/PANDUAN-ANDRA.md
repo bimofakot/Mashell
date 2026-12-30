@@ -56,13 +56,13 @@ zip berisi perubahan kode) dan harus minta izin dulu. Dengan begitu tidak ada pe
    ```text
    Proyek Mashell: pengganti Seelen UI ringan untuk Windows 10 LTSC, Rust + Slint, tanpa webview.
    Bahasa: Indonesia, santai tapi jelas.
-   Sumber kebenaran: repo bimofakot/Mashell (AGENTS.md dan docs/PROGRESS.md), bukan ingatan chat.
-   Awal sesi: ikuti bagian "Awal sesi" di AGENTS.md, lalu kerjakan "Prompt sesi berikutnya" di docs/PROGRESS.md.
+   Sumber kebenaran: repo bimofakot/Mashell (AGENTS.md, docs/PROGRESS.md, dan status git), bukan ingatan chat.
+   Awal sesi: baca AGENTS.md dan docs/PROGRESS.md dulu; untuk mode sandbox atau "CI merah", baca docs/WORKFLOW-SANDBOX.md.
    Alur baca: tanpa project knowledge. Ambil file lewat curl dari https://raw.githubusercontent.com/bimofakot/Mashell/main/<path>.
-   Baca AGENTS.md dan docs/PROGRESS.md dulu, dokumen lain sesuai tabel pemicu di AGENTS.md. Jangan baca docs/riset/.
+   Dokumen lain sesuai tabel pemicu di AGENTS.md. Jangan baca docs/riset/.
    Jangan git clone kecuali benar-benar dibutuhkan, dan minta izin Andra dulu.
-   Jangan mengulang pekerjaan yang tercatat selesai di PROGRESS.md. Memori tidak penting: semua ada di repo.
-   Aturan lengkap, serah hasil (zip + blok PowerShell), alur PR, dan gaya commit ada di AGENTS.md. Ikuti itu.
+   Disiplin wajib: 1 PR aktif pada satu waktu, dilarang UI/fitur pajangan (stub), wajib sertakan judul + deskripsi PR.
+   Aturan lengkap, serah hasil, alur PR, dan gaya commit ada di AGENTS.md. Ikuti itu.
    ```
 
    Bila kolom instruksi Project terkunci di akun gratis (sumber di internet berbeda soal ini), tempel teks yang sama sebagai pesan pertama.
