@@ -53,7 +53,10 @@ pub fn register_top(h: isize, height: i32) -> Option<Rect> {
             bottom: height,
         };
         SHAppBarMessage(ABM_QUERYPOS, &mut abd);
-        abd.rc.bottom = abd.rc.top + height;
+        // Paksa tetap menempel di tepi paling atas (y = 0) agar sisa appbar mati
+        // (mis. setelah proses dimatikan lewat Task Manager) tidak mendorong bar turun.
+        abd.rc.top = 0;
+        abd.rc.bottom = height;
         SHAppBarMessage(ABM_SETPOS, &mut abd);
 
         let r = abd.rc;
