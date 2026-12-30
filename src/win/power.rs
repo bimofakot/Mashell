@@ -14,6 +14,16 @@ pub fn lock() {
     }
 }
 
+pub fn log_off() {
+    let r = Command::new("shutdown")
+        .args(["/l"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn();
+    if r.is_err() {
+        crate::log::warn("perintah shutdown /l gagal dijalankan");
+    }
+}
+
 pub fn sleep() {
     // Catatan: bila hibernasi aktif di Windows, perilaku bisa jadi hibernasi.
     // SAFETY: tidak punya prasyarat.

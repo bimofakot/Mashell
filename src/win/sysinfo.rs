@@ -89,11 +89,17 @@ pub fn user_name() -> String {
     let mut len = buf.len() as u32;
     // SAFETY: `buf` cukup besar (UNLEN + 1) dan `len` berisi ukurannya.
     let ok = unsafe { GetUserNameW(Some(PWSTR(buf.as_mut_ptr())), &mut len).is_ok() };
-    if !ok {
-        return String::new();
+    if ok {
+        // `len` sudah termasuk karakter null di akhir.
+        let s = String::from_utf16_lossy(&buf[..(len as usize).saturating_sub(1)]);
+        if !s.trim().is_empty() {
+            return s;
+        }
     }
-    // `len` sudah termasuk karakter null di akhir.
-    String::from_utf16_lossy(&buf[..(len as usize).saturating_sub(1)])
+    std::env::var("COMPUTERNAME")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "Pengguna".into())
 }
 
 /// Kekuatan sinyal Wi-Fi saat ini dalam 0..=3 bar (0 = putus/tidak ada, 1 = lemah, 2 = sedang, 3 = penuh).

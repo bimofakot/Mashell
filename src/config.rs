@@ -43,7 +43,7 @@ pub fn default_pins() -> Vec<Pin> {
     ]
 }
 
-fn config_path() -> Option<PathBuf> {
+pub fn config_path() -> Option<PathBuf> {
     let base = std::env::var_os("APPDATA")?;
     Some(PathBuf::from(base).join("Mashell").join("config.toml"))
 }
@@ -346,6 +346,65 @@ pub fn parse_topbar_hide_fullscreen(text: &str) -> bool {
     true
 }
 
+/// Ubah atau sisipkan satu kunci tingkat atas (sebelum tabel `[...]` pertama) di teks TOML
+/// tanpa merusak komentar maupun isi tabel di bawahnya.
+pub fn upsert_top_level_key(text: &str, key: &str, value_toml: &str) -> String {
+    let mut lines: Vec<String> = text.lines().map(ToString::to_string).collect();
+    let new_line = format!("{key} = {value_toml}");
+    let mut insert_at = lines.len();
+
+    for (i, raw) in lines.iter().enumerate() {
+        let trimmed = raw.trim();
+        if trimmed.starts_with('[') {
+            insert_at = i;
+            break;
+        }
+        if let Some((k, _)) = trimmed.split_once('=') {
+            if k.trim() == key {
+                lines[i] = new_line;
+                let mut out = lines.join("\n");
+                out.push('\n');
+                return out;
+            }
+        }
+    }
+
+    lines.insert(insert_at, new_line);
+    let mut out = lines.join("\n");
+    out.push('\n');
+    out
+}
+
+fn write_top_level_key(key: &str, value_toml: &str) -> Result<(), String> {
+    let path = config_path().ok_or_else(|| "folder konfigurasi tidak ditemukan".to_string())?;
+    let existing = std::fs::read_to_string(&path).unwrap_or_default();
+    let updated = upsert_top_level_key(&existing, key, value_toml);
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(&path, updated).map_err(|e| format!("gagal menulis config.toml: {e}"))
+}
+
+pub fn save_dock_mode(mode: DockMode) -> Result<(), String> {
+    let value = match mode {
+        DockMode::Always => "\"always\"",
+        DockMode::Intellihide => "\"intellihide\"",
+        DockMode::AutoHide => "\"auto_hide\"",
+    };
+    write_top_level_key("dock_mode", value)
+}
+
+pub fn save_topbar_hide_fullscreen(hide: bool) -> Result<(), String> {
+    write_top_level_key(
+        "topbar_hide_fullscreen",
+        if hide { "true" } else { "false" },
+    )
+}
+
+pub fn save_check_updates(enabled: bool) -> Result<(), String> {
+    write_top_level_key("check_updates", if enabled { "true" } else { "false" })
+}
+
 /// Apakah cek pembaruan aktif (D35). Bawaan aktif; matikan dengan `check_updates = false` di bagian
 /// paling atas `config.toml` (sebelum tabel `[[pin]]` pertama).
 pub fn load_check_updates() -> bool {
@@ -609,5 +668,17 @@ target = "C:\\Program Files\\Google\\chrome.exe"  # path
         assert!(problems.is_empty(), "{problems:?}");
         assert!(parsed.dock_managed);
         assert!(parsed.dock.is_empty());
+    }
+
+    #[test]
+    fn upsert_top_level_key_tidak_merusak_tabel() {
+        let initial = "# komentar\ncheck_updates = true\n\n[[pin]]\nname = \"App\"\n";
+        let updated = upsert_top_level_key(initial, "check_updates", "false");
+        assert!(updated.contains("check_updates = false"));
+        assert!(updated.contains("[[pin]]\nname = \"App\""));
+
+        let inserted = upsert_top_level_key(&updated, "dock_mode", "\"auto_hide\"");
+        assert!(inserted.contains("dock_mode = \"auto_hide\""));
+        assert!(inserted.find("dock_mode").unwrap() < inserted.find("[[pin]]").unwrap());
     }
 }

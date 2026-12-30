@@ -1,0 +1,200 @@
+// Jendela Pengaturan Mashell (D52): dibuat lazy saat pertama kali dibuka lalu di-hide saat ditutup.
+
+component ToggleRow inherits Rectangle {
+    in property <string> label;
+    in property <string> hint;
+    in property <bool> checked;
+    callback toggled(bool);
+
+    height: 48px;
+    border-radius: 8px;
+    background: #242424;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.label;
+                color: #ffffff;
+                font-size: 12px;
+                font-weight: 700;
+            }
+            if root.hint != "": Text {
+                text: root.hint;
+                color: #aaaaaa;
+                font-size: 10px;
+            }
+        }
+
+        Rectangle {
+            width: 40px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 11px;
+            background: root.checked ? #8b5cf6 : #444444;
+
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                y: 3px;
+                x: root.checked ? 21px : 3px;
+                border-radius: 8px;
+                background: #ffffff;
+            }
+
+            TouchArea {
+                clicked => { root.toggled(!root.checked); }
+            }
+        }
+    }
+}
+
+component ActionButton inherits Rectangle {
+    in property <string> label;
+    callback clicked();
+
+    height: 32px;
+    border-radius: 8px;
+    background: ta.has-hover ? #333333 : #242424;
+
+    Text {
+        text: root.label;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component ModeButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+
+    height: 30px;
+    border-radius: 6px;
+    background: root.active ? #8b5cf6 : (ta.has-hover ? #333333 : #242424);
+
+    Text {
+        text: root.label;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    title: "Pengaturan Mashell";
+    preferred-width: 420px;
+    preferred-height: 320px;
+    background: #181818;
+
+    in property <string> version-text: "";
+    in property <bool> topbar-hide-fullscreen: true;
+    in property <bool> check-updates: true;
+    in property <string> dock-mode: "smart";
+    in property <string> status-text: "";
+
+    callback toggle-topbar-fullscreen(bool);
+    callback toggle-check-updates(bool);
+    callback select-dock-mode(string);
+    callback open-config();
+    callback close-requested();
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            alignment: space-between;
+            Text {
+                text: "Pengaturan Mashell";
+                color: #ffffff;
+                font-size: 16px;
+                font-weight: 700;
+            }
+            Text {
+                text: root.version-text;
+                color: #aaaaaa;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+
+        ToggleRow {
+            label: "Sembunyikan topbar saat fullscreen";
+            hint: "Otomatis sembunyi saat aplikasi layar penuh aktif";
+            checked: root.topbar-hide-fullscreen;
+            toggled(val) => { root.toggle-topbar-fullscreen(val); }
+        }
+
+        ToggleRow {
+            label: "Cek pembaruan otomatis";
+            hint: "Periksa rilis baru di latar belakang saat Mashell berjalan";
+            checked: root.check-updates;
+            toggled(val) => { root.toggle-check-updates(val); }
+        }
+
+        VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: "Mode dock";
+                color: #cccccc;
+                font-size: 11px;
+                font-weight: 700;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                ModeButton {
+                    label: "Selalu tampil";
+                    active: root.dock-mode == "always";
+                    clicked => { root.select-dock-mode("always"); }
+                }
+                ModeButton {
+                    label: "Smart";
+                    active: root.dock-mode == "smart";
+                    clicked => { root.select-dock-mode("smart"); }
+                }
+                ModeButton {
+                    label: "Auto-hide";
+                    active: root.dock-mode == "auto";
+                    clicked => { root.select-dock-mode("auto"); }
+                }
+            }
+        }
+
+        if root.status-text != "": Text {
+            text: root.status-text;
+            color: #a78bfa;
+            font-size: 11px;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            ActionButton {
+                label: "Buka config.toml";
+                clicked => { root.open-config(); }
+            }
+            ActionButton {
+                label: "Tutup";
+                clicked => { root.close-requested(); }
+            }
+        }
+    }
+}

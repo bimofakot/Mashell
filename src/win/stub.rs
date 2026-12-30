@@ -77,6 +77,7 @@ pub mod shell {
 
 pub mod power {
     pub fn lock() {}
+    pub fn log_off() {}
     pub fn sleep() {}
     pub fn restart() {}
     pub fn shut_down() {}
