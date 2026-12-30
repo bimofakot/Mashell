@@ -9,6 +9,7 @@ mod dock_model;
 mod handle;
 mod launcher;
 mod log;
+mod settings;
 mod update;
 mod win;
 
@@ -125,6 +126,11 @@ fn main() -> Result<(), slint::PlatformError> {
     bar.on_volume_clicked(|| open_or_log("ms-settings:sound"));
     bar.on_notify_clicked(|| open_or_log("ms-actioncenter:"));
     bar.on_settings_clicked(|| open_or_log("ms-settings:"));
+    let profile_hwnd = Rc::new(Cell::new(0isize));
+    {
+        let profile_hwnd = profile_hwnd.clone();
+        bar.on_profile_clicked(move || show_profile_menu(profile_hwnd.get()));
+    }
     let weak = bar.as_weak();
     bar.on_update_clicked(move || {
         if update::on_click(update_label(weak.clone())) {
@@ -182,7 +188,7 @@ fn main() -> Result<(), slint::PlatformError> {
     stats_timer.start(TimerMode::Repeated, Duration::from_secs(1), tick);
 
     // Sembunyikan topbar saat ada aplikasi layar penuh di latar depan.
-    let bar_hwnd = Rc::new(Cell::new(0isize));
+    let bar_hwnd = profile_hwnd;
     let bar_hidden = Rc::new(Cell::new(false));
     let fs_timer = Timer::default();
     {
@@ -254,4 +260,56 @@ fn main() -> Result<(), slint::PlatformError> {
     log::info("Mashell selesai");
     update::apply_if_requested();
     result
+}
+
+fn show_profile_menu(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    const ID_SETTINGS: u32 = 1;
+    const ID_LOCK: u32 = 2;
+    const ID_LOGOFF: u32 = 3;
+    const ID_SLEEP: u32 = 4;
+    const ID_RESTART: u32 = 5;
+    const ID_SHUTDOWN: u32 = 6;
+    const ID_RELAUNCH: u32 = 7;
+    const ID_QUIT: u32 = 8;
+    const ID_ABOUT: u32 = 9;
+
+    let about = format!("Tentang Mashell v{}", env!("CARGO_PKG_VERSION"));
+    let items = [
+        (ID_SETTINGS, "Pengaturan Mashell", true),
+        (0, "", false),
+        (ID_LOCK, "Kunci", true),
+        (ID_LOGOFF, "Keluar akun", true),
+        (0, "", false),
+        (ID_SLEEP, "Tidur", true),
+        (ID_RESTART, "Restart", true),
+        (ID_SHUTDOWN, "Matikan", true),
+        (0, "", false),
+        (ID_RELAUNCH, "Mulai ulang Mashell", true),
+        (ID_QUIT, "Keluar Mashell", true),
+        (0, "", false),
+        (ID_ABOUT, about.as_str(), false),
+    ];
+
+    match win::shell::show_popup_menu(owner_hwnd, &items) {
+        Some(ID_SETTINGS) => settings::show(),
+        Some(ID_LOCK) => win::power::lock(),
+        Some(ID_LOGOFF) => win::power::log_off(),
+        Some(ID_SLEEP) => win::power::sleep(),
+        Some(ID_RESTART) => win::power::restart(),
+        Some(ID_SHUTDOWN) => win::power::shut_down(),
+        Some(ID_RELAUNCH) => {
+            if let Ok(exe) = std::env::current_exe() {
+                if std::process::Command::new(exe).spawn().is_ok() {
+                    quit();
+                } else {
+                    log::warn("gagal memulai ulang Mashell");
+                }
+            }
+        }
+        Some(ID_QUIT) => quit(),
+        _ => {}
+    }
 }
