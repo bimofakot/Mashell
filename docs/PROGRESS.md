@@ -4,7 +4,8 @@ Perbarui file ini di akhir SETIAP sesi. Jaga tetap pendek: log sesi dan daftar u
 
 ## Status sekarang
 
-- Versi **0.1.8** sedang disiapkan di branch `fix/v017-bugs` (PR menunggu CI & merge): memperbaiki bug uji 0.1.7 (topbar fullscreen, topbar turun setelah kill paksa, dock auto-hide area pemicu & hysteresis 600 ms, ikon Wi-Fi akurat 0–3 bar).
+- Versi **0.1.9** sedang disiapkan di branch `feat/profile-menu` (bercabang dari `fix/fullscreen-desktop-wifi-volume` / PR #23): memuat perbaikan desktop fullscreen, ambang Wi-Fi, ikon volume dinamis, fallback nama PC (D50), GUI Pengaturan *lazy* + hide (D52), dan menu profil topbar (D53).
+- Versi **0.1.8** sudah di-merge ke `main` (PR #22, `7deefb7`): memperbaiki bug uji 0.1.7 (topbar fullscreen, topbar turun setelah kill paksa, dock auto-hide area pemicu & hysteresis 600 ms, ikon Wi-Fi akurat 0–3 bar).
 - Versi **0.1.7** sudah di-merge ke `main` (PR #20, `d2bac42`): memuat Tahap 3c (D45/Q17), 3d (D47/Q19), dan 3e (D48/Q20). PR #21 (`057184d`, D49) juga sudah di-merge.
 - **Semua pertanyaan Tahap 4 sudah dijawab (30 Des 2026):** Q7 (D50), Q15 (D51), Q18 (selesai di PR #19), Q21 (D52), Q22 (D53), Q23 (D54). Hanya **Q14** (gaya logo) yang sengaja ditunda ke Tahap 5.
 - `docs/reference/screenshot-target.png` (2,2 MB) sudah dikompres menjadi `docs/reference/screenshot-target.webp` (56 KB) dan hanya dibuka dengan izin Andra.
@@ -44,11 +45,11 @@ Sekarang Tahap 3b (Tahap 3.5 selesai, D39 sampai D43).
 Perbarui blok ini di akhir SETIAP sesi (dan tampilkan juga di balasan terakhir). Tempel utuh sebagai pesan pertama di chat baru.
 
 ```text
-Lanjutkan Mashell: PR #20 (0.1.7, d2bac42) dan PR #21 (D49, 057184d) sudah di-merge ke main.
-Semua keputusan Q7/Q15/Q18/Q21/Q22/Q23 sudah dicatat di DECISIONS.md (D50–D54); Q14 ditunda ke Tahap 5.
-screenshot-target.png sudah dikompres ke screenshot-target.webp (56 KB, jangan dibuka tanpa izin Andra).
-Tugas berikutnya: perbaiki bug uji 0.1.7 yang tercatat di ROADMAP.md (topbar fullscreen, dock smart auto-hide
-area pemicu & terlalu agresif saat memilih ikon, ikon Wi-Fi selalu penuh). Setelah beres, lanjut ke Tahap 4
-(D50–D54). JANGAN baca docs/riset/. Baca AGENTS.md dan docs/PROGRESS.md dulu, ikuti alur kerja lokal di AGENTS.md §4a.
+Lanjutkan Mashell: branch feat/profile-menu (versi 0.1.9, di atas PR #23 fix/fullscreen-desktop-wifi-volume)
+memuat perbaikan desktop fullscreen, ambang Wi-Fi, ikon volume dinamis via COM, fallback nama PC (D50),
+GUI Pengaturan lazy + hide (D52), dan menu profil topbar (D53).
+Setelah PR #23 dan PR 0.1.9 di-merge (Create a merge commit), sinkronkan main lalu lanjutkan Tahap 4
+sisanya: foto profil akun Windows (D50), pin default launcher (D54), serta tray minimal & flyout topbar (D51).
+JANGAN baca docs/riset/. Baca AGENTS.md dan docs/PROGRESS.md dulu, ikuti alur kerja lokal di AGENTS.md §4a.
 Matikan semua background task setelah selesai. "CI merah": AGENTS.md bagian 4b. Tanpa trailer atribusi AI.
 ```

@@ -20,7 +20,19 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
-Rencana: widget musik dan polesan (Tahap 4), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+Rencana: widget musik, tray minimal & flyout topbar (Tahap 4 lanjutan), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+
+## [0.1.9] - 2026-12-30
+
+### Ditambahkan
+- Menu profil di topbar (D53): klik nama akun menampilkan menu *Pengaturan Mashell, Kunci, Keluar akun, Tidur, Restart, Matikan, Mulai ulang Mashell, Keluar Mashell, Tentang Mashell*.
+- Jendela GUI Pengaturan Mashell (*lazy* + hide, D52) yang menampilkan status `topbar_hide_fullscreen`, `check_updates`, mode dock, versi aplikasi, dan tombol buka `config.toml`.
+- Pembacaan level volume master dan status mute Windows via COM (`IAudioEndpointVolume`) untuk ikon volume dinamis di topbar.
+- Fallback nama PC (`COMPUTERNAME`) / `"Pengguna"` pada `user_name()` bila `GetUserNameW` kosong (D50).
+
+### Diperbaiki
+- Desktop (`Progman`, `WorkerW`) dan taskbar (`Shell_TrayWnd`) diabaikan dari pengecekan layar penuh agar topbar dan dock tidak ikut tertutup saat berada di desktop.
+- Ambang sinyal `wifi_signal_bars()` disesuaikan (`0..=40 / 41..=74 / >=75`) agar lebih akurat mendekati indikator Wi-Fi Windows 10.
 
 ## [0.1.8] - 2026-12-30
 
