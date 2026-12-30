@@ -43,7 +43,7 @@ fn current() -> Option<Rc<Controller>> {
 
 /// Buat launcher (belum ditampilkan) dan isi daftarnya dari cache. Penyegaran cache lewat proses anak
 /// diatur di `main.rs` (satu proses anak untuk launcher dan dock). Harus dipanggil di UI thread.
-pub fn init(user: &str) -> Result<(), slint::PlatformError> {
+pub fn init(user: &str, avatar: Option<&slint::Image>) -> Result<(), slint::PlatformError> {
     let ui = Launcher::new()?;
     ui.set_user_name(user.into());
     let initial: String = user
@@ -52,6 +52,10 @@ pub fn init(user: &str) -> Result<(), slint::PlatformError> {
         .map(|c| c.to_uppercase().collect())
         .unwrap_or_default();
     ui.set_user_initial(initial.into());
+    if let Some(img) = avatar {
+        ui.set_user_avatar(img.clone());
+        ui.set_has_user_avatar(true);
+    }
 
     let model = Rc::new(VecModel::<AppItem>::default());
     ui.set_apps(ModelRc::from(model.clone()));

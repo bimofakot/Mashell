@@ -118,7 +118,20 @@ fn main() -> Result<(), slint::PlatformError> {
 
     log::info(&format!("Mashell v{} mulai", env!("CARGO_PKG_VERSION")));
     let bar = Bar::new()?;
-    bar.set_user_name(win::sysinfo::user_name().into());
+    let user = win::sysinfo::user_name();
+    let initial: String = user
+        .chars()
+        .next()
+        .map(|c| c.to_uppercase().collect())
+        .unwrap_or_default();
+    let avatar =
+        win::sysinfo::user_avatar_path().and_then(|p| slint::Image::load_from_path(&p).ok());
+    bar.set_user_name(user.clone().into());
+    bar.set_user_initial(initial.into());
+    if let Some(ref img) = avatar {
+        bar.set_user_avatar(img.clone());
+        bar.set_has_user_avatar(true);
+    }
 
     bar.on_quit_clicked(quit);
     bar.on_apps_clicked(launcher::toggle);
@@ -149,8 +162,7 @@ fn main() -> Result<(), slint::PlatformError> {
         slint::CloseRequestResponse::HideWindow
     });
 
-    let user = win::sysinfo::user_name();
-    launcher::init(&user)?;
+    launcher::init(&user, avatar.as_ref())?;
     let pins = config::load_pins();
     dock::init(pins.clone())?;
     refresh_caches_if_needed(&pins);

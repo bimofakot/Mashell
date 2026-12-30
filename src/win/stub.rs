@@ -111,6 +111,9 @@ pub mod sysinfo {
     pub fn user_name() -> String {
         String::new()
     }
+    pub fn user_avatar_path() -> Option<std::path::PathBuf> {
+        None
+    }
     pub fn wifi_signal_bars() -> i32 {
         3
     }
