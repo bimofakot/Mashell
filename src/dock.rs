@@ -310,6 +310,7 @@ impl Controller {
         });
         let fullscreen = fg != 0
             && fg != h
+            && !win::window::is_desktop_or_shell(fg)
             && win::window::window_rect(fg)
                 .is_some_and(|(l, t, r, b)| l <= 0 && t <= 0 && r >= sw && b >= sh);
         let win_rects: Vec<ScreenRect> = windows

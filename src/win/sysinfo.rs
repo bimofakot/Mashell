@@ -142,9 +142,10 @@ pub fn wifi_signal_bars() -> i32 {
                 {
                     let conn = &*(data_ptr as *const WLAN_CONNECTION_ATTRIBUTES);
                     let q = conn.wlanAssociationAttributes.wlanSignalQuality;
+                    // Ambang disesuaikan agar lebih mendekati indikator sinyal Windows 10.
                     bars = match q {
-                        0..=33 => 1,
-                        34..=66 => 2,
+                        0..=40 => 1,
+                        41..=74 => 2,
                         _ => 3,
                     };
                     WlanFreeMemory(data_ptr);
@@ -156,4 +157,40 @@ pub fn wifi_signal_bars() -> i32 {
         let _ = WlanCloseHandle(handle, None);
     }
     bars
+}
+
+/// Level volume master Windows (0..=100) dan status mute.
+/// Bila gagal membaca (mis. tidak ada perangkat audio), mengembalikan `(100, false)`.
+pub fn volume_state() -> (i32, bool) {
+    use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+    use windows::Win32::Media::Audio::{
+        IMMDeviceEnumerator, MMDeviceEnumerator, eConsole, eRender,
+    };
+    use windows::Win32::System::Com::{
+        CLSCTX_ALL, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+    };
+
+    // SAFETY: panggilan COM standar pada thread UI; kegagalan ditangani dengan Result.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let Ok(enumerator): windows::core::Result<IMMDeviceEnumerator> =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+        else {
+            return (100, false);
+        };
+        let Ok(device) = enumerator.GetDefaultAudioEndpoint(eRender, eConsole) else {
+            return (100, false);
+        };
+        let Ok(vol): windows::core::Result<IAudioEndpointVolume> =
+            device.Activate(CLSCTX_ALL, None)
+        else {
+            return (100, false);
+        };
+        let level = vol
+            .GetMasterVolumeLevelScalar()
+            .map(|v| (v * 100.0).round().clamp(0.0, 100.0) as i32)
+            .unwrap_or(100);
+        let muted = vol.GetMute().map(|m| m.as_bool()).unwrap_or(false);
+        (level, muted)
+    }
 }

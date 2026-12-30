@@ -3,11 +3,11 @@
 use std::ffi::c_void;
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowLongPtrW,
-    GetWindowRect, IsIconic, SM_CXSCREEN, SM_CYSCREEN, SW_HIDE, SW_SHOWNOACTIVATE,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetForegroundWindow,
-    SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW,
+    GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
+    GetWindowLongPtrW, GetWindowRect, IsIconic, SM_CXSCREEN, SM_CYSCREEN, SW_HIDE,
+    SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_APPWINDOW,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
 
 fn hwnd(h: isize) -> HWND {
@@ -97,4 +97,17 @@ pub fn set_visible(h: isize, visible: bool) {
     unsafe {
         let _ = ShowWindow(hwnd(h), if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
     }
+}
+
+/// Apakah jendela `h` adalah desktop atau taskbar Windows (`Progman`, `WorkerW`, `Shell_TrayWnd`).
+/// Dipakai agar desktop/home tidak salah dianggap sebagai aplikasi layar penuh.
+pub fn is_desktop_or_shell(h: isize) -> bool {
+    let mut buf = [0u16; 64];
+    // SAFETY: `buf` lokal dan valid selama panggilan.
+    let len = unsafe { GetClassNameW(hwnd(h), &mut buf) };
+    if len <= 0 {
+        return false;
+    }
+    let name = String::from_utf16_lossy(&buf[..len as usize]);
+    matches!(name.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd")
 }

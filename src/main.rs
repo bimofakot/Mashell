@@ -169,6 +169,9 @@ fn main() -> Result<(), slint::PlatformError> {
         if wifi_tick % 5 == 0 {
             bar.set_wifi_bars(win::sysinfo::wifi_signal_bars());
         }
+        let (vol_level, vol_muted) = win::sysinfo::volume_state();
+        bar.set_volume_level(vol_level);
+        bar.set_volume_muted(vol_muted);
         wifi_tick = wifi_tick.wrapping_add(1);
         let c = win::sysinfo::local_clock();
         let day = DAYS[usize::from(c.day_of_week) % 7];
@@ -194,6 +197,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let (sw, sh) = win::window::screen_size();
             let is_fs = fg != 0
                 && fg != h
+                && !win::window::is_desktop_or_shell(fg)
                 && win::window::window_rect(fg)
                     .is_some_and(|(l, t, r, b)| l <= 0 && t <= 0 && r >= sw && b >= sh);
             if bar_hidden.replace(is_fs) != is_fs {
