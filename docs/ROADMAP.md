@@ -8,15 +8,9 @@ Aturan kerja:
 
 ---
 
-## Sedang berjalan (`Now`) — Target `v0.1.10`
+## Sedang berjalan (`Now`) — Target `v0.1.11` / Tahap 5
 
-Branch/PR aktif: **`feat/profile-picture`** (PR #25) — Tahap 4 (identitas, launcher pin, tray & flyout).
-
-- [~] **Foto profil akun Windows (D50):** foto asli akun Windows di topbar & footer launcher dengan fallback inisial (*menunggu uji manual*).
-- [ ] **Launcher pin default & tampilan awal (D45, D54):** klik kanan "Pin to launcher" ke `pins.toml`, tampilan awal selalu kembali ke pin saat dibuka ulang, daftar pin default aplikasi umum (otomatis sembunyi bila tidak terpasang), tombol "All apps".
-- [ ] **System tray minimal & flyout topbar (D51):** tray ikon latar minimal + flyout buatan sendiri untuk suara, Wi-Fi (sinyal akurat), notifikasi, dan pengaturan cepat agar tidak bergantung penuh pada flyout Windows.
-
-*Selesai bila:* seluruh fitur `v0.1.10` lulus uji manual di Windows 10, versi dinaikkan di `Cargo.toml`, `[Belum dirilis]` dipindah ke `[0.1.10]` di `CHANGELOG.md`, dan PR di-merge (*Create a merge commit*).
+Siapkan merge PR #25 (`v0.1.10`), lalu lanjut ke Tahap 4 lanjutan (musik & tema) atau Tahap 5 (Q14 logo, D27 autostart opt-in, D26 sembunyikan taskbar penuh).
 
 ---
 
@@ -68,3 +62,4 @@ Detail riwayat perubahan tiap versi ada di [`CHANGELOG.md`](../CHANGELOG.md).
 | **Tahap 3** | Dock pil bawah, pin, pemantauan jendela `SetWinEventHook`, Recycle Bin | `0.1.1`–`0.1.3` | Lulus uji bertahap; pembaruan otomatis awal ditambahkan di `0.1.2`. |
 | **Tahap 3.5** | Installer Inno Setup per-pengguna, uninstaller, `Local\MashellQuit`, update konfirmasi (D39–D43) | `0.1.4` | Lulus uji 29 Des 2026 (pasang, update, uninstall bersih). |
 | **Tahap 3b–3d** | Minimalkan klik ulang, pisah PWA (`AppUserModelID`), menu klik kanan & `pins.toml` (D45), auto-hide/intellihide & fullscreen (D47), sinyal Wi-Fi, volume dinamis, menu profil (D53), Pengaturan *lazy* (D52) | `0.1.5`–`0.1.9` | Lulus uji hingga `0.1.9` (30 Des 2026). |
+| **Tahap 4 (bagian 1)** | Foto profil asli (D50), pin default & menu klik kanan launcher (D54), flyout topbar (D51), ganti instance otomatis | `0.1.10` | Lulus uji manual & siap merge (31 Des 2026). |

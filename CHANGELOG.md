@@ -20,12 +20,20 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
+Rencana: widget musik & penyembunyian taskbar penuh (Tahap 4–5), autostart dan rilis. Lihat `docs/ROADMAP.md`.
+
+## [0.1.10] - 2026-12-31
+
 ### Ditambahkan
 - Foto profil asli akun Windows (D50) di topbar dan footer launcher, dibaca dari registry `AccountPicture\Users\<SID>` atau `ProgramData\Microsoft\User Account Pictures` dengan fallback ke inisial nama pengguna.
 - Pin default launcher (D54) untuk aplikasi umum Windows 10 (disembunyikan otomatis bila tidak terpasang), tombol pin/unpin ke `pins.toml`, tombol ganti tampilan `Pinned` / `All Apps`, serta reset otomatis ke tampilan pin setiap kali launcher dibuka ulang.
+- Menu klik kanan native di launcher (`Buka`, `Jalankan sebagai administrator`, `Buka lokasi file`, `Sematkan/Lepas sematan dari launcher`).
 - Flyout popup ringan di topbar (D51) untuk Wi-Fi, suara, notifikasi, dan pengaturan cepat.
 
-Rencana: widget musik & penyembunyian taskbar penuh (Tahap 4–5), autostart dan rilis. Lihat `docs/ROADMAP.md`.
+### Diperbaiki
+- Menu flyout topbar (Wi-Fi, suara, notifikasi, pengaturan cepat, dan profil) kini muncul tepat di bawah topbar (`show_popup_menu_below`) dan tidak lagi memanjang ke atas.
+- Label status non-klik di flyout Wi-Fi dan suara kini tampil sebagai teks info (`MF_GRAYED`), bukan garis pemisah kosong.
+- Menjalankan Mashell baru (dari `cargo run`, `--release`, atau shortcut) kini otomatis meminta instance Mashell lama keluar lebih dulu lewat `Local\MashellQuit` agar appbar dilepas dan tidak terjadi appbar ganda.
 
 ## [0.1.9] - 2026-12-30
 
