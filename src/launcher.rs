@@ -129,6 +129,56 @@ impl Controller {
         });
 
         let c = self.clone();
+        self.ui.on_item_right_clicked(move |name, path, pinned| {
+            let Some(owner) = c.hwnd.get() else {
+                return;
+            };
+            const ID_OPEN: u32 = 1;
+            const ID_RUN_ADMIN: u32 = 2;
+            const ID_OPEN_LOC: u32 = 3;
+            const ID_TOGGLE_PIN: u32 = 4;
+            let pin_label = if pinned {
+                "Lepas sematan dari launcher"
+            } else {
+                "Sematkan ke launcher"
+            };
+            let items = [
+                (ID_OPEN, "Buka", true),
+                (ID_RUN_ADMIN, "Jalankan sebagai administrator", true),
+                (ID_OPEN_LOC, "Buka lokasi file", true),
+                (0, "", false),
+                (ID_TOGGLE_PIN, pin_label, true),
+            ];
+            match win::shell::show_popup_menu(owner, &items) {
+                Some(ID_OPEN) => {
+                    if let Err(code) = win::shell::open(&path) {
+                        log::warn(&format!("gagal membuka aplikasi (kode {code}): {path}"));
+                    }
+                    c.hide();
+                }
+                Some(ID_RUN_ADMIN) => {
+                    if let Err(code) = win::shell::open_as_admin(&path) {
+                        log::warn(&format!(
+                            "gagal menjalankan sebagai admin (kode {code}): {path}"
+                        ));
+                    }
+                    c.hide();
+                }
+                Some(ID_OPEN_LOC) => {
+                    let arg = format!("explorer.exe /select,\"{}\"", path.as_str());
+                    if let Err(code) = win::shell::open(&arg) {
+                        log::warn(&format!("gagal membuka lokasi file (kode {code}): {path}"));
+                    }
+                    c.hide();
+                }
+                Some(ID_TOGGLE_PIN) => {
+                    c.toggle_pin(&name, &path);
+                }
+                _ => {}
+            }
+        });
+
+        let c = self.clone();
         self.ui.on_key_typed(move |text| c.type_text(&text));
 
         let c = self.clone();

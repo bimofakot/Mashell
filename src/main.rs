@@ -108,6 +108,11 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     // Sisa pembaruan dibersihkan setelah versi ini berjalan normal beberapa saat.
     update::cleanup_later();
+    // Bila ada instance Mashell yang sedang berjalan, minta keluar rapi dulu (melepas appbar)
+    // agar tidak terjadi appbar ganda saat menjalankan ulang dari cargo run / release / shortcut.
+    if !win::instance::request_quit(Duration::from_secs(5)) {
+        log::warn("instance Mashell lama belum keluar dalam 5 detik, tetap melanjutkan");
+    }
     // Apapun yang terjadi, jangan tinggalkan ruang layar yang "hilang".
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -304,7 +309,7 @@ fn show_wifi_flyout(owner_hwnd: isize) {
         (ID_AVAILABLE, "Jaringan tersedia...", true),
         (ID_SETTINGS, "Pengaturan Jaringan & Internet", true),
     ];
-    match win::shell::show_popup_menu(owner_hwnd, &items) {
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
         Some(ID_AVAILABLE) => open_or_log("ms-availablenetworks:"),
         Some(ID_SETTINGS) => open_or_log("ms-settings:network"),
         _ => {}
@@ -329,7 +334,7 @@ fn show_volume_flyout(owner_hwnd: isize) {
         (ID_MIXER, "Mixer volume...", true),
         (ID_SOUND_SETTINGS, "Pengaturan suara", true),
     ];
-    match win::shell::show_popup_menu(owner_hwnd, &items) {
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
         Some(ID_MIXER) => open_or_log("sndvol.exe"),
         Some(ID_SOUND_SETTINGS) => open_or_log("ms-settings:sound"),
         _ => {}
@@ -346,7 +351,7 @@ fn show_notify_flyout(owner_hwnd: isize) {
         (ID_ACTION_CENTER, "Buka Pusat Aksi", true),
         (ID_NOTIF_SETTINGS, "Pengaturan notifikasi", true),
     ];
-    match win::shell::show_popup_menu(owner_hwnd, &items) {
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
         Some(ID_ACTION_CENTER) => open_or_log("ms-actioncenter:"),
         Some(ID_NOTIF_SETTINGS) => open_or_log("ms-settings:notifications"),
         _ => {}
@@ -366,7 +371,7 @@ fn show_quick_settings_flyout(owner_hwnd: isize) {
         (0, "", false),
         (ID_TASKMGR, "Task Manager", true),
     ];
-    match win::shell::show_popup_menu(owner_hwnd, &items) {
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
         Some(ID_MASHELL) => settings::show(),
         Some(ID_WINDOWS) => open_or_log("ms-settings:"),
         Some(ID_TASKMGR) => open_or_log("taskmgr.exe"),
@@ -405,7 +410,7 @@ fn show_profile_menu(owner_hwnd: isize) {
         (ID_ABOUT, about.as_str(), false),
     ];
 
-    match win::shell::show_popup_menu(owner_hwnd, &items) {
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
         Some(ID_SETTINGS) => settings::show(),
         Some(ID_LOCK) => win::power::lock(),
         Some(ID_LOGOFF) => win::power::log_off(),

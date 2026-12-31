@@ -36,6 +36,7 @@ component AppCell inherits Rectangle {
     in property <bool> selected;
     callback clicked();
     callback toggle-pin();
+    callback right-clicked();
     width: 143px;
     height: 145px;
     border-radius: 10px;
@@ -78,6 +79,11 @@ component AppCell inherits Rectangle {
 
     ta := TouchArea {
         clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.right-clicked();
+            }
+        }
     }
 
     // Tombol pin kecil di sudut kanan atas saat hover atau sudah di-pin.
@@ -151,6 +157,7 @@ export component Launcher inherits Window {
     callback dismiss();
     callback launch(string);
     callback toggle-pin(string, string);
+    callback item-right-clicked(string, string, bool);
     callback toggle-view();
     callback key-typed(string);
     callback backspace();
@@ -313,6 +320,7 @@ export component Launcher inherits Window {
                 selected: i == root.selected;
                 clicked => { root.launch(app.path); }
                 toggle-pin => { root.toggle-pin(app.name, app.path); }
+                right-clicked => { root.item-right-clicked(app.name, app.path, app.pinned); }
             }
         }
 
