@@ -1,14 +1,16 @@
 // Jendela Pengaturan Mashell (D52): dibuat lazy saat pertama kali dibuka lalu di-hide saat ditutup.
 
+import { Theme } from "theme.slint";
+
 component ToggleRow inherits Rectangle {
     in property <string> label;
     in property <string> hint;
     in property <bool> checked;
     callback toggled(bool);
 
-    height: 48px;
+    height: 46px;
     border-radius: 8px;
-    background: #242424;
+    background: Theme.card;
 
     HorizontalLayout {
         padding-left: 12px;
@@ -20,13 +22,13 @@ component ToggleRow inherits Rectangle {
             spacing: 2px;
             Text {
                 text: root.label;
-                color: #ffffff;
+                color: Theme.text;
                 font-size: 12px;
                 font-weight: 700;
             }
             if root.hint != "": Text {
                 text: root.hint;
-                color: #aaaaaa;
+                color: Theme.text-muted;
                 font-size: 10px;
             }
         }
@@ -36,7 +38,8 @@ component ToggleRow inherits Rectangle {
             height: 22px;
             y: (parent.height - self.height) / 2;
             border-radius: 11px;
-            background: root.checked ? #8b5cf6 : #444444;
+            background: root.checked ? Theme.accent : #555555;
+            animate background { duration: 120ms; easing: ease-out; }
 
             Rectangle {
                 width: 16px;
@@ -45,6 +48,7 @@ component ToggleRow inherits Rectangle {
                 x: root.checked ? 21px : 3px;
                 border-radius: 8px;
                 background: #ffffff;
+                animate x { duration: 120ms; easing: ease-out; }
             }
 
             TouchArea {
@@ -60,11 +64,12 @@ component ActionButton inherits Rectangle {
 
     height: 32px;
     border-radius: 8px;
-    background: ta.has-hover ? #333333 : #242424;
+    background: ta.has-hover ? Theme.hover : Theme.card;
+    animate background { duration: 120ms; easing: ease-out; }
 
     Text {
         text: root.label;
-        color: #ffffff;
+        color: Theme.text;
         font-size: 12px;
         font-weight: 700;
         horizontal-alignment: center;
@@ -83,11 +88,12 @@ component ModeButton inherits Rectangle {
 
     height: 30px;
     border-radius: 6px;
-    background: root.active ? #8b5cf6 : (ta.has-hover ? #333333 : #242424);
+    background: root.active ? Theme.accent : (ta.has-hover ? Theme.hover : Theme.card);
+    animate background { duration: 120ms; easing: ease-out; }
 
     Text {
         text: root.label;
-        color: #ffffff;
+        color: root.active ? #ffffff : Theme.text;
         font-size: 11px;
         font-weight: 700;
         horizontal-alignment: center;
@@ -101,92 +107,168 @@ component ModeButton inherits Rectangle {
 
 export component SettingsWindow inherits Window {
     title: "Pengaturan Mashell";
-    preferred-width: 420px;
-    preferred-height: 320px;
-    background: #181818;
+    preferred-width: 450px;
+    preferred-height: 540px;
+    background: Theme.bg;
 
     in property <string> version-text: "";
     in property <bool> topbar-hide-fullscreen: true;
+    in property <bool> hide-taskbar: false;
+    in property <bool> autostart: false;
+    in property <bool> resilience: false;
     in property <bool> check-updates: true;
     in property <string> dock-mode: "smart";
+    in property <string> theme-mode: "dark";
     in property <string> status-text: "";
 
     callback toggle-topbar-fullscreen(bool);
+    callback toggle-hide-taskbar(bool);
+    callback toggle-autostart(bool);
+    callback toggle-resilience(bool);
     callback toggle-check-updates(bool);
     callback select-dock-mode(string);
+    callback select-theme(string);
+    callback check-updates-now();
     callback open-config();
     callback close-requested();
 
     VerticalLayout {
         padding: 16px;
-        spacing: 12px;
+        spacing: 10px;
 
         HorizontalLayout {
             alignment: space-between;
             Text {
                 text: "Pengaturan Mashell";
-                color: #ffffff;
+                color: Theme.text;
                 font-size: 16px;
                 font-weight: 700;
             }
             Text {
                 text: root.version-text;
-                color: #aaaaaa;
+                color: Theme.text-muted;
                 font-size: 12px;
                 vertical-alignment: center;
             }
         }
 
-        ToggleRow {
-            label: "Sembunyikan topbar saat fullscreen";
-            hint: "Otomatis sembunyi saat aplikasi layar penuh aktif";
-            checked: root.topbar-hide-fullscreen;
-            toggled(val) => { root.toggle-topbar-fullscreen(val); }
-        }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: content-col.preferred-height;
 
-        ToggleRow {
-            label: "Cek pembaruan otomatis";
-            hint: "Periksa rilis baru di latar belakang saat Mashell berjalan";
-            checked: root.check-updates;
-            toggled(val) => { root.toggle-check-updates(val); }
-        }
+            content-col := VerticalLayout {
+                spacing: 8px;
 
-        VerticalLayout {
-            spacing: 6px;
-            Text {
-                text: "Mode dock";
-                color: #cccccc;
-                font-size: 11px;
-                font-weight: 700;
-            }
-            HorizontalLayout {
-                spacing: 6px;
-                ModeButton {
-                    label: "Selalu tampil";
-                    active: root.dock-mode == "always";
-                    clicked => { root.select-dock-mode("always"); }
+                VerticalLayout {
+                    spacing: 5px;
+                    Text {
+                        text: "Tema warna";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        ModeButton {
+                            label: "Gelap";
+                            active: root.theme-mode == "dark";
+                            clicked => { root.select-theme("dark"); }
+                        }
+                        ModeButton {
+                            label: "Terang";
+                            active: root.theme-mode == "light";
+                            clicked => { root.select-theme("light"); }
+                        }
+                        ModeButton {
+                            label: "Midnight";
+                            active: root.theme-mode == "midnight";
+                            clicked => { root.select-theme("midnight"); }
+                        }
+                        ModeButton {
+                            label: "Ocean";
+                            active: root.theme-mode == "ocean";
+                            clicked => { root.select-theme("ocean"); }
+                        }
+                    }
                 }
-                ModeButton {
-                    label: "Smart";
-                    active: root.dock-mode == "smart";
-                    clicked => { root.select-dock-mode("smart"); }
+
+                VerticalLayout {
+                    spacing: 5px;
+                    Text {
+                        text: "Mode dock";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        font-weight: 700;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        ModeButton {
+                            label: "Selalu tampil";
+                            active: root.dock-mode == "always";
+                            clicked => { root.select-dock-mode("always"); }
+                        }
+                        ModeButton {
+                            label: "Intellihide";
+                            active: root.dock-mode == "smart";
+                            clicked => { root.select-dock-mode("smart"); }
+                        }
+                        ModeButton {
+                            label: "Auto-hide";
+                            active: root.dock-mode == "auto";
+                            clicked => { root.select-dock-mode("auto"); }
+                        }
+                    }
                 }
-                ModeButton {
-                    label: "Auto-hide";
-                    active: root.dock-mode == "auto";
-                    clicked => { root.select-dock-mode("auto"); }
+
+                ToggleRow {
+                    label: "Sembunyikan topbar saat fullscreen";
+                    hint: "Otomatis sembunyi saat aplikasi layar penuh aktif";
+                    checked: root.topbar-hide-fullscreen;
+                    toggled(val) => { root.toggle-topbar-fullscreen(val); }
+                }
+
+                ToggleRow {
+                    label: "Sembunyikan taskbar Windows penuh";
+                    hint: "Taskbar dipulihkan otomatis saat Mashell keluar";
+                    checked: root.hide-taskbar;
+                    toggled(val) => { root.toggle-hide-taskbar(val); }
+                }
+
+                ToggleRow {
+                    label: "Jalankan saat masuk Windows";
+                    hint: "Atur autostart pengguna (HKCU\\...\\Run)";
+                    checked: root.autostart;
+                    toggled(val) => { root.toggle-autostart(val); }
+                }
+
+                ToggleRow {
+                    label: "Ketahanan appbar & DPI";
+                    hint: "Pulih otomatis saat Explorer restart atau resolusi berubah";
+                    checked: root.resilience;
+                    toggled(val) => { root.toggle-resilience(val); }
+                }
+
+                ToggleRow {
+                    label: "Cek pembaruan otomatis";
+                    hint: "Periksa rilis baru berkala di latar belakang";
+                    checked: root.check-updates;
+                    toggled(val) => { root.toggle-check-updates(val); }
                 }
             }
         }
 
         if root.status-text != "": Text {
             text: root.status-text;
-            color: #a78bfa;
+            color: Theme.accent;
             font-size: 11px;
         }
 
         HorizontalLayout {
             spacing: 8px;
+            ActionButton {
+                label: "Cek pembaruan";
+                clicked => { root.check-updates-now(); }
+            }
             ActionButton {
                 label: "Buka config.toml";
                 clicked => { root.open-config(); }

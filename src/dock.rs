@@ -26,6 +26,7 @@ const CELL_W: f32 = 44.0;
 const SPACING: f32 = 4.0;
 const PAD_X: f32 = 8.0;
 const DOCK_H: f32 = 56.0;
+const MEDIA_W: f32 = 196.0;
 /// Jarak pil dari tepi bawah layar.
 const MARGIN_BOTTOM: f32 = 8.0;
 /// Rentetan peristiwa jendela digabung jadi satu pembaruan. Peristiwa pertama menjadwalkan pembaruan
@@ -125,6 +126,23 @@ pub fn init(pins: Vec<Pin>) -> Result<(), slint::PlatformError> {
             c.right_clicked(usize::try_from(i).unwrap_or(usize::MAX));
         }
     });
+    c.ui.on_media_prev_clicked(win::media::previous);
+    c.ui.on_media_play_pause_clicked(win::media::play_pause);
+    c.ui.on_media_next_clicked(win::media::next);
+    win::media::start(|state| {
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(c) = current() {
+                let was_active = c.ui.get_media_active();
+                c.ui.set_media_active(state.active);
+                c.ui.set_media_playing(state.playing);
+                c.ui.set_media_title(state.title.into());
+                c.ui.set_media_artist(state.artist.into());
+                if was_active != state.active {
+                    c.place();
+                }
+            }
+        });
+    });
     c.load_icons();
     c.refresh();
     c.refresh_bin();
@@ -172,8 +190,23 @@ pub fn reload_icons() {
     }
 }
 
-/// Lepas hook jendela dan pemantau Recycle Bin. Dipanggil sekali setelah event loop selesai.
+/// Posisikan ulang dock sesuai ukuran layar dan DPI terbaru.
+pub fn reposition() {
+    if let Some(c) = current() {
+        c.place();
+    }
+}
+
+/// Segarkan daftar jendela dock segera (mis. setelah bangun dari sleep).
+pub fn refresh_now() {
+    if let Some(c) = current() {
+        c.schedule();
+    }
+}
+
+/// Lepas hook jendela, pemantau Recycle Bin, dan SMTC media. Dipanggil sekali setelah event loop selesai.
 pub fn shutdown() {
+    win::media::stop();
     win::shell::stop_recycle_bin_watch();
     win::windows_watch::stop();
 }
@@ -565,7 +598,12 @@ impl Controller {
     /// Atur ukuran pil menurut jumlah ikon dan taruh di bawah tengah layar.
     fn place_for(&self, n: usize) {
         let n_f = n.max(1) as f32;
-        let w = 2.0 * PAD_X + n_f * CELL_W + (n_f - 1.0) * SPACING;
+        let media_w = if self.ui.get_media_active() {
+            MEDIA_W
+        } else {
+            0.0
+        };
+        let w = 2.0 * PAD_X + n_f * CELL_W + (n_f - 1.0) * SPACING + media_w;
         let win = self.ui.window();
         let scale = win.scale_factor();
         win.set_size(LogicalSize::new(w, DOCK_H));

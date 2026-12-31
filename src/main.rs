@@ -101,6 +101,21 @@ fn main() -> Result<(), slint::PlatformError> {
         }
         return Ok(());
     }
+    if std::env::args().any(|a| a == "--restore-taskbar") {
+        win::taskbar::force_restore();
+        return Ok(());
+    }
+    if let Some(pos) = std::env::args().position(|a| a == "--autostart")
+        && let Some(val) = std::env::args().nth(pos + 1)
+    {
+        let enable = matches!(val.as_str(), "on" | "true" | "1");
+        if let Err(e) = win::autostart::set_enabled(enable) {
+            log::warn(&format!("--autostart gagal: {e}"));
+            std::process::exit(1);
+        }
+        let _ = config::save_autostart(enable);
+        return Ok(());
+    }
     if std::env::args().any(|a| a == "--debug-windows") {
         // Mode uji potongan 2 dock: hasilnya ada di mashell.log.
         win::windows_watch::run_diagnostic(30);
@@ -113,9 +128,10 @@ fn main() -> Result<(), slint::PlatformError> {
     if !win::instance::request_quit(Duration::from_secs(5)) {
         log::warn("instance Mashell lama belum keluar dalam 5 detik, tetap melanjutkan");
     }
-    // Apapun yang terjadi, jangan tinggalkan ruang layar yang "hilang".
+    // Apapun yang terjadi, jangan tinggalkan ruang layar yang "hilang" atau taskbar tersembunyi.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        win::taskbar::restore();
         win::appbar::unregister();
         log::warn(&format!("panic: {info}"));
         default_hook(info);
@@ -123,6 +139,10 @@ fn main() -> Result<(), slint::PlatformError> {
 
     log::info(&format!("Mashell v{} mulai", env!("CARGO_PKG_VERSION")));
     let bar = Bar::new()?;
+    bar.global::<Theme>().set_mode(config::load_theme().into());
+    if config::load_hide_taskbar() {
+        win::taskbar::hide();
+    }
     let user = win::sysinfo::user_name();
     let initial: String = user
         .chars()
@@ -138,9 +158,12 @@ fn main() -> Result<(), slint::PlatformError> {
         bar.set_has_user_avatar(true);
     }
 
-    bar.on_quit_clicked(quit);
     bar.on_apps_clicked(launcher::toggle);
     let profile_hwnd = Rc::new(Cell::new(0isize));
+    {
+        let h = profile_hwnd.clone();
+        bar.on_tray_clicked(move || show_tray_menu(h.get()));
+    }
     {
         let h = profile_hwnd.clone();
         bar.on_wifi_clicked(move || show_wifi_flyout(h.get()));
@@ -167,6 +190,13 @@ fn main() -> Result<(), slint::PlatformError> {
             quit();
         }
     });
+    {
+        let weak_for_settings = bar.as_weak();
+        settings::set_update_label_handler(move |text| {
+            let _ = weak_for_settings
+                .upgrade_in_event_loop(move |bar| bar.set_update_text(text.into()));
+        });
+    }
     if config::load_check_updates() {
         update::start_background(update_label(bar.as_weak()));
     }
@@ -283,12 +313,69 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
+    let resilience_bar_weak = bar.as_weak();
+    if config::load_resilience() || config::load_hide_taskbar() {
+        win::resilience::start(move |ev| {
+            let weak = resilience_bar_weak.clone();
+            let _ = slint::invoke_from_event_loop(move || match ev {
+                win::resilience::ShellEvent::TaskbarCreated => {
+                    if config::load_hide_taskbar() {
+                        win::taskbar::hide();
+                    }
+                    if config::load_resilience()
+                        && let Some(b) = weak.upgrade()
+                        && let Some(h) = hwnd_of(b.window())
+                    {
+                        let height = (BAR_HEIGHT * b.window().scale_factor()).round() as i32;
+                        let _ = win::appbar::reregister_top(h, height);
+                    }
+                }
+                win::resilience::ShellEvent::DisplayChanged => {
+                    if config::load_resilience()
+                        && let Some(b) = weak.upgrade()
+                        && let Some(h) = hwnd_of(b.window())
+                    {
+                        let height = (BAR_HEIGHT * b.window().scale_factor()).round() as i32;
+                        win::appbar::reposition_top(h, height);
+                    }
+                    dock::reposition();
+                }
+                win::resilience::ShellEvent::Resume => {
+                    dock::refresh_now();
+                }
+            });
+        });
+    }
+
     let result = slint::run_event_loop();
+    win::resilience::stop();
     dock::shutdown();
+    win::taskbar::restore();
     win::appbar::unregister();
     log::info("Mashell selesai");
     update::apply_if_requested();
     result
+}
+
+fn show_tray_menu(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    let icons = win::tray::list_icons();
+    if icons.is_empty() {
+        let _ = win::shell::show_popup_menu(owner_hwnd, &[(1, "Tidak ada ikon tray aktif", false)]);
+        return;
+    }
+    let items: Vec<(u32, &str, bool)> = icons
+        .iter()
+        .enumerate()
+        .map(|(i, it)| ((i + 1) as u32, it.label.as_str(), true))
+        .collect();
+    if let Some(choice) = win::shell::show_popup_menu(owner_hwnd, &items)
+        && let Some(it) = icons.get((choice as usize).saturating_sub(1))
+    {
+        win::tray::activate(it, false);
+    }
 }
 
 fn show_wifi_flyout(owner_hwnd: isize) {

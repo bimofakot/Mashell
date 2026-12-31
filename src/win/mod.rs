@@ -4,17 +4,27 @@
 #[cfg(windows)]
 pub mod appbar;
 #[cfg(windows)]
+pub mod autostart;
+#[cfg(windows)]
 pub mod hotkey;
 #[cfg(windows)]
 pub mod instance;
 #[cfg(windows)]
+pub mod media;
+#[cfg(windows)]
 pub mod power;
+#[cfg(windows)]
+pub mod resilience;
 #[cfg(windows)]
 pub mod shell;
 #[cfg(windows)]
 pub mod shortcuts;
 #[cfg(windows)]
 pub mod sysinfo;
+#[cfg(windows)]
+pub mod taskbar;
+#[cfg(windows)]
+pub mod tray;
 #[cfg(windows)]
 pub mod window;
 #[cfg(windows)]

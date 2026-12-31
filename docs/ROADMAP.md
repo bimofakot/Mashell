@@ -8,9 +8,9 @@ Aturan kerja:
 
 ---
 
-## Sedang berjalan (`Now`) — Target `v0.1.11` / Tahap 5
+## Sedang berjalan (`Now`) — Target `v0.1.12`
 
-Siapkan merge PR #25 (`v0.1.10`), lalu lanjut ke Tahap 4 lanjutan (musik & tema) atau Tahap 5 (Q14 logo, D27 autostart opt-in, D26 sembunyikan taskbar penuh).
+Menunggu merge PR `v0.1.11` (`feat/tahap-4-5`), lalu perapian lanjutan berdasarkan hasil uji manual dan finalisasi gaya logo (Q14).
 
 ---
 
@@ -63,3 +63,4 @@ Detail riwayat perubahan tiap versi ada di [`CHANGELOG.md`](../CHANGELOG.md).
 | **Tahap 3.5** | Installer Inno Setup per-pengguna, uninstaller, `Local\MashellQuit`, update konfirmasi (D39–D43) | `0.1.4` | Lulus uji 29 Des 2026 (pasang, update, uninstall bersih). |
 | **Tahap 3b–3d** | Minimalkan klik ulang, pisah PWA (`AppUserModelID`), menu klik kanan & `pins.toml` (D45), auto-hide/intellihide & fullscreen (D47), sinyal Wi-Fi, volume dinamis, menu profil (D53), Pengaturan *lazy* (D52) | `0.1.5`–`0.1.9` | Lulus uji hingga `0.1.9` (30 Des 2026). |
 | **Tahap 4 (bagian 1)** | Foto profil asli (D50), pin default & menu klik kanan launcher (D54), flyout topbar (D51), ganti instance otomatis | `0.1.10` | Lulus uji manual & siap merge (31 Des 2026). |
+| **Tahap 3e, 4 lanjutan & 5 (awal)** | Recycle Bin realtime & ketahanan appbar/DPI (D37/D48), widget musik SMTC (D13), tema warna live, Pengaturan lengkap, autostart (D27), taskbar hide/restore (D26), system tray minimal (D51), VersionInfo + `.ico` (D29), perbaikan cek update | `0.1.11` | Lulus uji manual (31 Des 2026); perbaikan lanjutan & Q14 menyusul di `v0.1.12+`. |

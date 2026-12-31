@@ -1,0 +1,54 @@
+// Tema warna global Mashell (`dark`, `light`, `midnight`, `ocean`).
+// Mengubah `Theme.mode` langsung memperbarui seluruh jendela secara live.
+
+export global Theme {
+    in-out property <string> mode: "dark";
+
+    out property <color> bg:
+        mode == "light" ? #f3f4f6 :
+        mode == "midnight" ? #0f172a :
+        mode == "ocean" ? #0f1f24 :
+        #181818;
+
+    out property <color> surface:
+        mode == "light" ? #ffffff :
+        mode == "midnight" ? #1e293b :
+        mode == "ocean" ? #162a31 :
+        #1a1a1a;
+
+    out property <color> surface-glass:
+        mode == "light" ? #f8fafce6 :
+        mode == "midnight" ? #0f172ae0 :
+        mode == "ocean" ? #0f1f24e0 :
+        #1a1a1ad9;
+
+    out property <color> card:
+        mode == "light" ? #e5e7eb :
+        mode == "midnight" ? #263449 :
+        mode == "ocean" ? #1d353e :
+        #242424;
+
+    out property <color> hover:
+        mode == "light" ? #d1d5db :
+        mode == "midnight" ? #334155 :
+        mode == "ocean" ? #24434e :
+        #333333;
+
+    out property <color> text:
+        mode == "light" ? #111827 : #ffffff;
+
+    out property <color> text-muted:
+        mode == "light" ? #4b5563 : #aaaaaa;
+
+    out property <color> accent:
+        mode == "light" ? #2563eb :
+        mode == "midnight" ? #38bdf8 :
+        mode == "ocean" ? #2dd4bf :
+        #8b5cf6;
+
+    out property <color> border:
+        mode == "light" ? #d1d5db :
+        mode == "midnight" ? #334155 :
+        mode == "ocean" ? #2a4a55 :
+        #333333;
+}

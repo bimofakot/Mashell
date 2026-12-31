@@ -11,7 +11,69 @@ pub mod appbar {
     pub fn register_top(_hwnd: isize, _height: i32) -> Option<Rect> {
         None
     }
+    pub fn reposition_top(_hwnd: isize, _height: i32) {}
+    pub fn reregister_top(_hwnd: isize, _height: i32) -> Option<Rect> {
+        None
+    }
     pub fn unregister() {}
+}
+
+pub mod resilience {
+    #[allow(dead_code)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum ShellEvent {
+        TaskbarCreated,
+        DisplayChanged,
+        Resume,
+    }
+    pub fn start(_on_event: impl Fn(ShellEvent) + Send + 'static) {}
+    pub fn stop() {}
+}
+
+pub mod autostart {
+    pub fn is_enabled() -> bool {
+        false
+    }
+    pub fn set_enabled(_enable: bool) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+pub mod taskbar {
+    pub fn hide() {}
+    pub fn restore() {}
+    pub fn force_restore() {}
+}
+
+pub mod tray {
+    #[allow(dead_code)]
+    #[derive(Debug, Clone)]
+    pub struct TrayIconItem {
+        pub label: String,
+        pub owner_hwnd: isize,
+        pub callback_msg: u32,
+        pub icon_id: u32,
+    }
+    pub fn list_icons() -> Vec<TrayIconItem> {
+        Vec::new()
+    }
+    pub fn activate(_item: &TrayIconItem, _right_click: bool) {}
+}
+
+pub mod media {
+    #[allow(dead_code)]
+    #[derive(Debug, Clone, Default, PartialEq, Eq)]
+    pub struct MediaState {
+        pub active: bool,
+        pub playing: bool,
+        pub title: String,
+        pub artist: String,
+    }
+    pub fn start(_on_change: impl Fn(MediaState) + Send + 'static) {}
+    pub fn stop() {}
+    pub fn play_pause() {}
+    pub fn next() {}
+    pub fn previous() {}
 }
 
 pub mod window {
