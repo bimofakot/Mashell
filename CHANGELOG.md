@@ -20,7 +20,25 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
-Rencana: widget musik & penyembunyian taskbar penuh (Tahap 4–5), autostart dan rilis. Lihat `docs/ROADMAP.md`.
+Rencana: perapian lanjutan berdasarkan hasil uji `v0.1.11` dan finalisasi gaya logo (Q14). Lihat `docs/ROADMAP.md`.
+
+## [0.1.11] - 2026-12-31
+
+### Ditambahkan
+- Widget musik di dock berbasis `Windows.Media.Control` (SMTC) di thread pekerja MTA: tampil otomatis saat ada media aktif dengan judul, artis, dan kontrol sebelumnya / putar-jeda / berikutnya (D13).
+- Tema warna global (`dark`, `light`, `midnight`, `ocean`) lewat `ui/theme.slint` yang berlaku live di seluruh jendela dan tersimpan di `config.toml`, disertai transisi hover/toggle ringan `120ms`.
+- Jendela Pengaturan Mashell diperluas dengan kontrol nyata untuk tema warna, mode dock, sembunyikan topbar saat fullscreen, sembunyikan taskbar Windows penuh (D26), autostart (D27), ketahanan appbar & DPI (D37), cek pembaruan otomatis, serta tombol **"Cek pembaruan"**.
+- Sembunyikan taskbar Windows penuh (`Shell_TrayWnd` & `Shell_SecondaryTrayWnd`, D26) dengan pemulihan wajib saat keluar normal, panic hook, `Ctrl+Alt+Q`, dan argumen `--restore-taskbar`.
+- Autostart opt-in per-pengguna (D27) lewat `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` via Pengaturan maupun `--autostart on` / `--autostart off`.
+- System tray minimal (D51) di topbar: tombol chevron membaca ikon tray aktif dari `ToolbarWindow32` saat diklik dan meneruskan klik ke aplikasi tray.
+- Ketahanan appbar & DPI (D37) lewat jendela pantau broadcast (`TaskbarCreated`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `PBT_APMRESUMEAUTOMATIC`).
+- Metadata Windows Properties (`VersionInfo`: `FileDescription`, `ProductName`, `FileVersion`, `ProductVersion`, `LegalCopyright`, `CompanyName`, `OriginalFilename`, `InternalName`) dan ikon `.ico` multi-ukuran disematkan lewat `winresource` di `build.rs` (D29).
+
+### Diubah
+- Tombol `×` di kiri topbar dilepas; jalur keluar memakai menu profil atau `Ctrl+Alt+Q`.
+
+### Diperbaiki
+- Cek pembaruan otomatis sekarang berjalan 10 detik setelah start lalu berkala tiap 1 jam (sebelumnya 24 jam penuh), dengan retry bertahap saat jaringan belum siap, header `Cache-Control: no-cache`, serta tombol cek manual di Pengaturan.
 
 ## [0.1.10] - 2026-12-31
 
