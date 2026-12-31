@@ -135,11 +135,23 @@ fn main() -> Result<(), slint::PlatformError> {
 
     bar.on_quit_clicked(quit);
     bar.on_apps_clicked(launcher::toggle);
-    bar.on_wifi_clicked(|| open_or_log("ms-availablenetworks:"));
-    bar.on_volume_clicked(|| open_or_log("ms-settings:sound"));
-    bar.on_notify_clicked(|| open_or_log("ms-actioncenter:"));
-    bar.on_settings_clicked(|| open_or_log("ms-settings:"));
     let profile_hwnd = Rc::new(Cell::new(0isize));
+    {
+        let h = profile_hwnd.clone();
+        bar.on_wifi_clicked(move || show_wifi_flyout(h.get()));
+    }
+    {
+        let h = profile_hwnd.clone();
+        bar.on_volume_clicked(move || show_volume_flyout(h.get()));
+    }
+    {
+        let h = profile_hwnd.clone();
+        bar.on_notify_clicked(move || show_notify_flyout(h.get()));
+    }
+    {
+        let h = profile_hwnd.clone();
+        bar.on_settings_clicked(move || show_quick_settings_flyout(h.get()));
+    }
     {
         let profile_hwnd = profile_hwnd.clone();
         bar.on_profile_clicked(move || show_profile_menu(profile_hwnd.get()));
@@ -272,6 +284,94 @@ fn main() -> Result<(), slint::PlatformError> {
     log::info("Mashell selesai");
     update::apply_if_requested();
     result
+}
+
+fn show_wifi_flyout(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    let bars = win::sysinfo::wifi_signal_bars();
+    let status = if bars <= 0 {
+        "Wi-Fi: Tidak terhubung".to_string()
+    } else {
+        format!("Wi-Fi: Sinyal {bars}/3")
+    };
+    const ID_AVAILABLE: u32 = 1;
+    const ID_SETTINGS: u32 = 2;
+    let items = [
+        (0, status.as_str(), false),
+        (0, "", false),
+        (ID_AVAILABLE, "Jaringan tersedia...", true),
+        (ID_SETTINGS, "Pengaturan Jaringan & Internet", true),
+    ];
+    match win::shell::show_popup_menu(owner_hwnd, &items) {
+        Some(ID_AVAILABLE) => open_or_log("ms-availablenetworks:"),
+        Some(ID_SETTINGS) => open_or_log("ms-settings:network"),
+        _ => {}
+    }
+}
+
+fn show_volume_flyout(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    let (level, muted) = win::sysinfo::volume_state();
+    let status = if muted {
+        format!("Suara: Bisu ({level}%)")
+    } else {
+        format!("Suara: {level}%")
+    };
+    const ID_MIXER: u32 = 1;
+    const ID_SOUND_SETTINGS: u32 = 2;
+    let items = [
+        (0, status.as_str(), false),
+        (0, "", false),
+        (ID_MIXER, "Mixer volume...", true),
+        (ID_SOUND_SETTINGS, "Pengaturan suara", true),
+    ];
+    match win::shell::show_popup_menu(owner_hwnd, &items) {
+        Some(ID_MIXER) => open_or_log("sndvol.exe"),
+        Some(ID_SOUND_SETTINGS) => open_or_log("ms-settings:sound"),
+        _ => {}
+    }
+}
+
+fn show_notify_flyout(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    const ID_ACTION_CENTER: u32 = 1;
+    const ID_NOTIF_SETTINGS: u32 = 2;
+    let items = [
+        (ID_ACTION_CENTER, "Buka Pusat Aksi", true),
+        (ID_NOTIF_SETTINGS, "Pengaturan notifikasi", true),
+    ];
+    match win::shell::show_popup_menu(owner_hwnd, &items) {
+        Some(ID_ACTION_CENTER) => open_or_log("ms-actioncenter:"),
+        Some(ID_NOTIF_SETTINGS) => open_or_log("ms-settings:notifications"),
+        _ => {}
+    }
+}
+
+fn show_quick_settings_flyout(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    const ID_MASHELL: u32 = 1;
+    const ID_WINDOWS: u32 = 2;
+    const ID_TASKMGR: u32 = 3;
+    let items = [
+        (ID_MASHELL, "Pengaturan Mashell", true),
+        (ID_WINDOWS, "Pengaturan Windows", true),
+        (0, "", false),
+        (ID_TASKMGR, "Task Manager", true),
+    ];
+    match win::shell::show_popup_menu(owner_hwnd, &items) {
+        Some(ID_MASHELL) => settings::show(),
+        Some(ID_WINDOWS) => open_or_log("ms-settings:"),
+        Some(ID_TASKMGR) => open_or_log("taskmgr.exe"),
+        _ => {}
+    }
 }
 
 fn show_profile_menu(owner_hwnd: isize) {
