@@ -108,6 +108,11 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     // Sisa pembaruan dibersihkan setelah versi ini berjalan normal beberapa saat.
     update::cleanup_later();
+    // Bila ada instance Mashell yang sedang berjalan, minta keluar rapi dulu (melepas appbar)
+    // agar tidak terjadi appbar ganda saat menjalankan ulang dari cargo run / release / shortcut.
+    if !win::instance::request_quit(Duration::from_secs(5)) {
+        log::warn("instance Mashell lama belum keluar dalam 5 detik, tetap melanjutkan");
+    }
     // Apapun yang terjadi, jangan tinggalkan ruang layar yang "hilang".
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -118,15 +123,40 @@ fn main() -> Result<(), slint::PlatformError> {
 
     log::info(&format!("Mashell v{} mulai", env!("CARGO_PKG_VERSION")));
     let bar = Bar::new()?;
-    bar.set_user_name(win::sysinfo::user_name().into());
+    let user = win::sysinfo::user_name();
+    let initial: String = user
+        .chars()
+        .next()
+        .map(|c| c.to_uppercase().collect())
+        .unwrap_or_default();
+    let avatar =
+        win::sysinfo::user_avatar_path().and_then(|p| slint::Image::load_from_path(&p).ok());
+    bar.set_user_name(user.clone().into());
+    bar.set_user_initial(initial.into());
+    if let Some(ref img) = avatar {
+        bar.set_user_avatar(img.clone());
+        bar.set_has_user_avatar(true);
+    }
 
     bar.on_quit_clicked(quit);
     bar.on_apps_clicked(launcher::toggle);
-    bar.on_wifi_clicked(|| open_or_log("ms-availablenetworks:"));
-    bar.on_volume_clicked(|| open_or_log("ms-settings:sound"));
-    bar.on_notify_clicked(|| open_or_log("ms-actioncenter:"));
-    bar.on_settings_clicked(|| open_or_log("ms-settings:"));
     let profile_hwnd = Rc::new(Cell::new(0isize));
+    {
+        let h = profile_hwnd.clone();
+        bar.on_wifi_clicked(move || show_wifi_flyout(h.get()));
+    }
+    {
+        let h = profile_hwnd.clone();
+        bar.on_volume_clicked(move || show_volume_flyout(h.get()));
+    }
+    {
+        let h = profile_hwnd.clone();
+        bar.on_notify_clicked(move || show_notify_flyout(h.get()));
+    }
+    {
+        let h = profile_hwnd.clone();
+        bar.on_settings_clicked(move || show_quick_settings_flyout(h.get()));
+    }
     {
         let profile_hwnd = profile_hwnd.clone();
         bar.on_profile_clicked(move || show_profile_menu(profile_hwnd.get()));
@@ -149,8 +179,7 @@ fn main() -> Result<(), slint::PlatformError> {
         slint::CloseRequestResponse::HideWindow
     });
 
-    let user = win::sysinfo::user_name();
-    launcher::init(&user)?;
+    launcher::init(&user, avatar.as_ref())?;
     let pins = config::load_pins();
     dock::init(pins.clone())?;
     refresh_caches_if_needed(&pins);
@@ -262,6 +291,94 @@ fn main() -> Result<(), slint::PlatformError> {
     result
 }
 
+fn show_wifi_flyout(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    let bars = win::sysinfo::wifi_signal_bars();
+    let status = if bars <= 0 {
+        "Wi-Fi: Tidak terhubung".to_string()
+    } else {
+        format!("Wi-Fi: Sinyal {bars}/3")
+    };
+    const ID_AVAILABLE: u32 = 1;
+    const ID_SETTINGS: u32 = 2;
+    let items = [
+        (0, status.as_str(), false),
+        (0, "", false),
+        (ID_AVAILABLE, "Jaringan tersedia...", true),
+        (ID_SETTINGS, "Pengaturan Jaringan & Internet", true),
+    ];
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
+        Some(ID_AVAILABLE) => open_or_log("ms-availablenetworks:"),
+        Some(ID_SETTINGS) => open_or_log("ms-settings:network"),
+        _ => {}
+    }
+}
+
+fn show_volume_flyout(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    let (level, muted) = win::sysinfo::volume_state();
+    let status = if muted {
+        format!("Suara: Bisu ({level}%)")
+    } else {
+        format!("Suara: {level}%")
+    };
+    const ID_MIXER: u32 = 1;
+    const ID_SOUND_SETTINGS: u32 = 2;
+    let items = [
+        (0, status.as_str(), false),
+        (0, "", false),
+        (ID_MIXER, "Mixer volume...", true),
+        (ID_SOUND_SETTINGS, "Pengaturan suara", true),
+    ];
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
+        Some(ID_MIXER) => open_or_log("sndvol.exe"),
+        Some(ID_SOUND_SETTINGS) => open_or_log("ms-settings:sound"),
+        _ => {}
+    }
+}
+
+fn show_notify_flyout(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    const ID_ACTION_CENTER: u32 = 1;
+    const ID_NOTIF_SETTINGS: u32 = 2;
+    let items = [
+        (ID_ACTION_CENTER, "Buka Pusat Aksi", true),
+        (ID_NOTIF_SETTINGS, "Pengaturan notifikasi", true),
+    ];
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
+        Some(ID_ACTION_CENTER) => open_or_log("ms-actioncenter:"),
+        Some(ID_NOTIF_SETTINGS) => open_or_log("ms-settings:notifications"),
+        _ => {}
+    }
+}
+
+fn show_quick_settings_flyout(owner_hwnd: isize) {
+    if owner_hwnd == 0 {
+        return;
+    }
+    const ID_MASHELL: u32 = 1;
+    const ID_WINDOWS: u32 = 2;
+    const ID_TASKMGR: u32 = 3;
+    let items = [
+        (ID_MASHELL, "Pengaturan Mashell", true),
+        (ID_WINDOWS, "Pengaturan Windows", true),
+        (0, "", false),
+        (ID_TASKMGR, "Task Manager", true),
+    ];
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
+        Some(ID_MASHELL) => settings::show(),
+        Some(ID_WINDOWS) => open_or_log("ms-settings:"),
+        Some(ID_TASKMGR) => open_or_log("taskmgr.exe"),
+        _ => {}
+    }
+}
+
 fn show_profile_menu(owner_hwnd: isize) {
     if owner_hwnd == 0 {
         return;
@@ -293,7 +410,7 @@ fn show_profile_menu(owner_hwnd: isize) {
         (ID_ABOUT, about.as_str(), false),
     ];
 
-    match win::shell::show_popup_menu(owner_hwnd, &items) {
+    match win::shell::show_popup_menu_below(owner_hwnd, &items) {
         Some(ID_SETTINGS) => settings::show(),
         Some(ID_LOCK) => win::power::lock(),
         Some(ID_LOGOFF) => win::power::log_off(),

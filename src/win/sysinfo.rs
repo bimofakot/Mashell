@@ -102,6 +102,183 @@ pub fn user_name() -> String {
         .unwrap_or_else(|| "Pengguna".into())
 }
 
+/// Mengambil path foto profil akun Windows saat ini (jika tersedia) dari registry
+/// `AccountPicture\Users\<SID>` atau fallback `ProgramData\Microsoft\User Account Pictures`.
+pub fn user_avatar_path() -> Option<std::path::PathBuf> {
+    if let Some(sid) = current_user_sid() {
+        let subkey =
+            format!("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AccountPicture\\Users\\{sid}");
+        for name in [
+            "Image96",
+            "Image192",
+            "Image48",
+            "Image40",
+            "Image32",
+            "Image208",
+            "Image240",
+            "Image424",
+            "Image448",
+            "Image1080",
+        ] {
+            if let Some(path) = read_hklm_string(&subkey, name) {
+                let pb = std::path::PathBuf::from(path);
+                if pb.is_file() {
+                    return Some(pb);
+                }
+            }
+        }
+    }
+
+    if let Ok(program_data) = std::env::var("PROGRAMDATA") {
+        for file in ["user-192.png", "user-48.png", "user.png", "user.bmp"] {
+            let pb = std::path::PathBuf::from(&program_data)
+                .join("Microsoft\\User Account Pictures")
+                .join(file);
+            if pb.is_file() {
+                return Some(pb);
+            }
+        }
+    }
+    None
+}
+
+fn current_user_sid() -> Option<String> {
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Security::{
+        GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TOKEN_QUERY, TOKEN_USER,
+        TokenUser,
+    };
+    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    let mut token = HANDLE::default();
+    // SAFETY: `GetCurrentProcess()` mengembalikan pseudo-handle proses ini dan `token` adalah out-ptr lokal.
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.is_err() {
+        return None;
+    }
+
+    let mut needed = 0u32;
+    // SAFETY: Panggilan pertama dengan buffer kosong untuk mengetahui ukuran yang dibutuhkan.
+    let _ = unsafe { GetTokenInformation(token, TokenUser, None, 0, &mut needed) };
+    if needed == 0 {
+        // SAFETY: `token` valid dari `OpenProcessToken`.
+        unsafe {
+            let _ = CloseHandle(token);
+        }
+        return None;
+    }
+
+    let mut buf = vec![0u8; needed as usize];
+    // SAFETY: `buf` berukuran `needed` byte sesuai hasil `GetTokenInformation` di atas.
+    let ok = unsafe {
+        GetTokenInformation(
+            token,
+            TokenUser,
+            Some(buf.as_mut_ptr().cast()),
+            needed,
+            &mut needed,
+        )
+        .is_ok()
+    };
+    // SAFETY: `token` valid dari `OpenProcessToken`.
+    unsafe {
+        let _ = CloseHandle(token);
+    }
+    if !ok {
+        return None;
+    }
+
+    // SAFETY: `buf` berisi `TOKEN_USER` yang valid karena `GetTokenInformation` sukses.
+    let sid = unsafe { (*(buf.as_ptr().cast::<TOKEN_USER>())).User.Sid };
+    if sid.is_invalid() {
+        return None;
+    }
+
+    // SAFETY: `sid` valid; `GetSidSubAuthorityCount` mengembalikan pointer ke `u8` jumlah sub-authority.
+    let count = unsafe { *GetSidSubAuthorityCount(sid) } as u32;
+    // Format standar SID Windows: S-1-5-... (nilai IdentifierAuthority untuk NT Authority adalah 5).
+    let mut out = String::from("S-1-5");
+    for i in 0..count {
+        // SAFETY: `i < count` sehingga indeks sub-authority berada dalam batas.
+        let sub = unsafe { *GetSidSubAuthority(sid, i) };
+        out.push('-');
+        out.push_str(&sub.to_string());
+    }
+    Some(out)
+}
+
+fn read_hklm_string(subkey: &str, value_name: &str) -> Option<String> {
+    use windows::Win32::System::Registry::{
+        HKEY, HKEY_LOCAL_MACHINE, KEY_READ, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegOpenKeyExW,
+        RegQueryValueExW,
+    };
+    use windows::core::PCWSTR;
+
+    let subkey_w: Vec<u16> = subkey.encode_utf16().chain(std::iter::once(0)).collect();
+    let name_w: Vec<u16> = value_name
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut hkey = HKEY::default();
+    // SAFETY: `subkey_w` null-terminated dan `hkey` adalah out-ptr lokal.
+    if unsafe {
+        RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            PCWSTR(subkey_w.as_ptr()),
+            Some(0),
+            KEY_READ,
+            &mut hkey,
+        )
+    }
+    .is_err()
+    {
+        return None;
+    }
+
+    let mut ty = REG_VALUE_TYPE::default();
+    let mut bytes = 0u32;
+    // SAFETY: `hkey` valid; panggilan pertama dengan `lpData = None` untuk membaca ukuran byte.
+    let rc = unsafe {
+        RegQueryValueExW(
+            hkey,
+            PCWSTR(name_w.as_ptr()),
+            None,
+            Some(&mut ty),
+            None,
+            Some(&mut bytes),
+        )
+    };
+    if rc.is_err() || ty != REG_SZ || bytes < 2 {
+        // SAFETY: `hkey` valid dari `RegOpenKeyExW`.
+        unsafe {
+            let _ = RegCloseKey(hkey);
+        }
+        return None;
+    }
+
+    let mut buf = vec![0u16; (bytes as usize).div_ceil(2)];
+    // SAFETY: `buf` cukup menampung `bytes` byte dari `RegQueryValueExW`.
+    let rc = unsafe {
+        RegQueryValueExW(
+            hkey,
+            PCWSTR(name_w.as_ptr()),
+            None,
+            Some(&mut ty),
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut bytes),
+        )
+    };
+    // SAFETY: `hkey` valid dari `RegOpenKeyExW`.
+    unsafe {
+        let _ = RegCloseKey(hkey);
+    }
+    if rc.is_err() {
+        return None;
+    }
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let s = String::from_utf16_lossy(&buf[..len]);
+    if s.trim().is_empty() { None } else { Some(s) }
+}
+
 /// Kekuatan sinyal Wi-Fi saat ini dalam 0..=3 bar (0 = putus/tidak ada, 1 = lemah, 2 = sedang, 3 = penuh).
 /// Bila gagal membaca atau tidak ada antarmuka Wi-Fi, mengembalikan 0.
 pub fn wifi_signal_bars() -> i32 {

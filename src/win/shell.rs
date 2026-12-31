@@ -2,7 +2,7 @@
 
 use std::ffi::c_void;
 use std::iter::once;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::UI::Shell::{
     CSIDL_BITBUCKET, SHCNE_CREATE, SHCNE_DELETE, SHCNE_RENAMEITEM, SHCNE_RMDIR, SHCNE_UPDATEITEM,
     SHCNRF_InterruptLevel, SHCNRF_ShellLevel, SHChangeNotifyDeregister, SHChangeNotifyEntry,
@@ -11,10 +11,10 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-    DispatchMessageW, GetCursorPos, GetMessageW, HWND_MESSAGE, MF_GRAYED, MF_SEPARATOR, MF_STRING,
-    MSG, PostMessageW, RegisterClassW, SW_SHOWNORMAL, SetForegroundWindow, TPM_BOTTOMALIGN,
-    TPM_LEFTALIGN, TPM_NONOTIFY, TPM_RETURNCMD, TrackPopupMenu, TranslateMessage, WINDOW_EX_STYLE,
-    WM_APP, WM_CLOSE, WM_DESTROY, WNDCLASSW, WS_OVERLAPPED,
+    DispatchMessageW, GetCursorPos, GetMessageW, GetWindowRect, HWND_MESSAGE, MF_GRAYED,
+    MF_SEPARATOR, MF_STRING, MSG, PostMessageW, RegisterClassW, SW_SHOWNORMAL, SetForegroundWindow,
+    TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_NONOTIFY, TPM_RETURNCMD, TPM_TOPALIGN, TrackPopupMenu,
+    TranslateMessage, WINDOW_EX_STYLE, WM_APP, WM_CLOSE, WM_DESTROY, WNDCLASSW, WS_OVERLAPPED,
 };
 use windows::core::{PCWSTR, w};
 
@@ -52,6 +52,29 @@ pub fn open(target: &str) -> Result<(), isize> {
         )
     };
     // Dokumentasi: nilai > 32 berarti sukses.
+    let code = h.0 as isize;
+    if code > 32 { Ok(()) } else { Err(code) }
+}
+
+/// Membuka `target` dengan hak administrator (`runas`).
+pub fn open_as_admin(target: &str) -> Result<(), isize> {
+    let (file, args) = split_target(target);
+    let wide_file: Vec<u16> = file.encode_utf16().chain(once(0)).collect();
+    let wide_args: Option<Vec<u16>> = args.map(|a| a.encode_utf16().chain(once(0)).collect());
+    let params = wide_args
+        .as_ref()
+        .map_or(PCWSTR::null(), |w| PCWSTR(w.as_ptr()));
+    // SAFETY: `wide_file` dan `wide_args` berakhir null dan hidup selama panggilan.
+    let h = unsafe {
+        ShellExecuteW(
+            None,
+            w!("runas"),
+            PCWSTR(wide_file.as_ptr()),
+            params,
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
     let code = h.0 as isize;
     if code > 32 { Ok(()) } else { Err(code) }
 }
@@ -242,17 +265,32 @@ pub fn stop_recycle_bin_watch() {
 /// Setiap item berupa `(id, label, enabled)`. `id == 0` menampilkan garis pemisah.
 /// Mengembalikan `Some(id)` bila pengguna memilih item, atau `None` bila menu dibatalkan.
 pub fn show_popup_menu(owner_hwnd: isize, items: &[(u32, &str, bool)]) -> Option<u32> {
+    track_popup_menu(owner_hwnd, items, false)
+}
+
+/// Tampilkan menu popup native Windows tepat di bawah jendela pemilik (untuk topbar).
+/// Setiap item berupa `(id, label, enabled)`. `id == 0` menampilkan garis pemisah.
+/// Mengembalikan `Some(id)` bila pengguna memilih item, atau `None` bila menu dibatalkan.
+pub fn show_popup_menu_below(owner_hwnd: isize, items: &[(u32, &str, bool)]) -> Option<u32> {
+    track_popup_menu(owner_hwnd, items, true)
+}
+
+fn track_popup_menu(
+    owner_hwnd: isize,
+    items: &[(u32, &str, bool)],
+    below_owner: bool,
+) -> Option<u32> {
     let h = HWND(owner_hwnd as *mut c_void);
     // SAFETY: handle menu dibuat dan selalu dihancurkan di akhir fungsi.
     unsafe {
         let menu = CreatePopupMenu().ok()?;
         for &(id, label, enabled) in items {
-            if id == 0 {
+            if id == 0 && label.is_empty() {
                 let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
             } else {
                 let wide: Vec<u16> = label.encode_utf16().chain(once(0)).collect();
                 let mut flags = MF_STRING;
-                if !enabled {
+                if !enabled || id == 0 {
                     flags |= MF_GRAYED;
                 }
                 let _ = AppendMenuW(menu, flags, id as usize, PCWSTR(wide.as_ptr()));
@@ -260,11 +298,20 @@ pub fn show_popup_menu(owner_hwnd: isize, items: &[(u32, &str, bool)]) -> Option
         }
         let mut pt = POINT::default();
         let _ = GetCursorPos(&mut pt);
+        let align = if below_owner {
+            let mut rc = RECT::default();
+            if GetWindowRect(h, &mut rc).is_ok() {
+                pt.y = rc.bottom;
+            }
+            TPM_LEFTALIGN | TPM_TOPALIGN
+        } else {
+            TPM_LEFTALIGN | TPM_BOTTOMALIGN
+        };
         // Syarat MSDN agar menu otomatis menutup saat klik di luar.
         let _ = SetForegroundWindow(h);
         let cmd = TrackPopupMenu(
             menu,
-            TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RETURNCMD | TPM_NONOTIFY,
+            align | TPM_RETURNCMD | TPM_NONOTIFY,
             pt.x,
             pt.y,
             Some(0),

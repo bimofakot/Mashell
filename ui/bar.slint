@@ -129,6 +129,9 @@ export component Bar inherits Window {
     in property <string> time-text: "";
     in property <string> ram-text: "";
     in property <string> user-name: "";
+    in property <string> user-initial: "";
+    in property <image> user-avatar;
+    in property <bool> has-user-avatar: false;
     in property <int> wifi-bars: 3;
     in property <int> volume-level: 100;
     in property <bool> volume-muted: false;
@@ -210,7 +213,32 @@ export component Bar inherits Window {
         Pill {
             clickable: true;
             clicked => { root.profile-clicked(); }
-            Label { text: root.user-name; }
+            HorizontalLayout {
+                spacing: 6px;
+                Rectangle {
+                    width: 18px;
+                    height: 18px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 9px;
+                    clip: true;
+                    background: #8b5cf6;
+                    if root.has-user-avatar: Image {
+                        source: root.user-avatar;
+                        width: 100%;
+                        height: 100%;
+                        image-fit: cover;
+                    }
+                    if !root.has-user-avatar: Text {
+                        text: root.user-initial;
+                        color: #ffffff;
+                        font-size: 10px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                Label { text: root.user-name; }
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ export struct AppItem {
     name: string,
     icon: image,
     path: string,
+    pinned: bool,
 }
 
 component FooterButton inherits Rectangle {
@@ -34,6 +35,8 @@ component AppCell inherits Rectangle {
     in property <AppItem> app;
     in property <bool> selected;
     callback clicked();
+    callback toggle-pin();
+    callback right-clicked();
     width: 143px;
     height: 145px;
     border-radius: 10px;
@@ -76,6 +79,33 @@ component AppCell inherits Rectangle {
 
     ta := TouchArea {
         clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.right-clicked();
+            }
+        }
+    }
+
+    // Tombol pin kecil di sudut kanan atas saat hover atau sudah di-pin.
+    Rectangle {
+        visible: ta.has-hover || pin-ta.has-hover || root.app.pinned;
+        x: parent.width - 26px;
+        y: 6px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: pin-ta.has-hover ? #444444 : #2a2a2a;
+        Text {
+            text: root.app.pinned ? "\u{E77A}" : "\u{E718}";
+            font-family: "Segoe MDL2 Assets";
+            font-size: 10px;
+            color: root.app.pinned ? #a78bfa : #cfcfcf;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        pin-ta := TouchArea {
+            clicked => { root.toggle-pin(); }
+        }
     }
 }
 
@@ -117,12 +147,18 @@ export component Launcher inherits Window {
     in property <string> query;
     in property <string> user-name;
     in property <string> user-initial;
+    in property <image> user-avatar;
+    in property <bool> has-user-avatar: false;
     in-out property <int> selected: 0;
+    in-out property <bool> show-all-apps: false;
     in-out property <bool> power-open: false;
     in-out property <string> pending: "";
 
     callback dismiss();
     callback launch(string);
+    callback toggle-pin(string, string);
+    callback item-right-clicked(string, string, bool);
+    callback toggle-view();
     callback key-typed(string);
     callback backspace();
     callback power-action(string);
@@ -204,7 +240,7 @@ export component Launcher inherits Window {
             x: 17px;
             y: 10px;
             height: 32px;
-            text: "Applications";
+            text: (root.query == "" && !root.show-all-apps) ? "Pinned" : "Applications";
             color: #9a9a9a;
             font-size: 14px;
             vertical-alignment: center;
@@ -252,16 +288,19 @@ export component Launcher inherits Window {
         Rectangle {
             x: parent.width - self.width - 16px;
             y: 10px;
-            width: 78px;
+            width: 84px;
             height: 32px;
             border-radius: 6px;
-            background: #262626;
+            background: view-ta.has-hover ? #363636 : #262626;
             Text {
-                text: "All Apps";
+                text: root.show-all-apps ? "Pinned" : "All Apps";
                 color: #ffffff;
                 font-size: 13px;
                 horizontal-alignment: center;
                 vertical-alignment: center;
+            }
+            view-ta := TouchArea {
+                clicked => { root.toggle-view(); }
             }
         }
 
@@ -280,6 +319,8 @@ export component Launcher inherits Window {
                 app: app;
                 selected: i == root.selected;
                 clicked => { root.launch(app.path); }
+                toggle-pin => { root.toggle-pin(app.name, app.path); }
+                right-clicked => { root.item-right-clicked(app.name, app.path, app.pinned); }
             }
         }
 
@@ -294,8 +335,15 @@ export component Launcher inherits Window {
                 width: 28px;
                 height: 28px;
                 border-radius: 14px;
+                clip: true;
                 background: #8b5cf6;
-                Text {
+                if root.has-user-avatar: Image {
+                    source: root.user-avatar;
+                    width: 100%;
+                    height: 100%;
+                    image-fit: cover;
+                }
+                if !root.has-user-avatar: Text {
                     text: root.user-initial;
                     color: #ffffff;
                     font-size: 13px;
