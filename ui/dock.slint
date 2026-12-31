@@ -1,6 +1,7 @@
-// Dock Mashell (Tahap 3). Gaya mengikuti docs/UI-SPEC.md.
-// Semua warna ditulis eksplisit supaya tidak ikut tema terang/gelap Windows.
+// Dock Mashell (Tahap 3–4). Gaya mengikuti docs/UI-SPEC.md.
 // Ukuran sel dan pil harus sama dengan konstanta di src/dock.rs.
+
+import { Theme } from "theme.slint";
 
 export struct DockItem {
     name: string,
@@ -25,6 +26,7 @@ component DockCell inherits Rectangle {
     height: 56px;
     background: touch.has-hover ? #ffffff14 : transparent;
     border-radius: 10px;
+    animate background { duration: 120ms; easing: ease-out; }
 
     if !root.item.is-bin && root.item.has-icon: Image {
         source: root.item.icon;
@@ -90,7 +92,7 @@ component DockCell inherits Rectangle {
         width: 15px;
         height: 15px;
         border-radius: 7.5px;
-        background: #8b5cf6;
+        background: Theme.accent;
         Text {
             text: root.item.count;
             color: #ffffff;
@@ -101,14 +103,14 @@ component DockCell inherits Rectangle {
         }
     }
 
-    // Titik di bawah ikon: ada = berjalan, ungu = jendelanya sedang di latar depan.
+    // Titik di bawah ikon: ada = berjalan, aksen = jendelanya sedang di latar depan.
     if root.item.running: Rectangle {
         x: 19.5px;
         y: 46px;
         width: 5px;
         height: 5px;
         border-radius: 2.5px;
-        background: root.item.active ? #8b5cf6 : #8a8a8a;
+        background: root.item.active ? Theme.accent : #8a8a8a;
     }
 
     touch := TouchArea {
@@ -123,6 +125,27 @@ component DockCell inherits Rectangle {
     }
 }
 
+component MediaBtn inherits Rectangle {
+    in property <string> glyph;
+    callback clicked();
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: mta.has-hover ? #ffffff1e : transparent;
+    animate background { duration: 120ms; easing: ease-out; }
+    Text {
+        text: root.glyph;
+        font-family: "Segoe MDL2 Assets";
+        font-size: 11px;
+        color: Theme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    mta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
 export component Dock inherits Window {
     no-frame: true;
     always-on-top: true;
@@ -130,11 +153,18 @@ export component Dock inherits Window {
     preferred-width: 200px;
     preferred-height: 56px;
     in property <[DockItem]> items;
+    in property <bool> media-active: false;
+    in property <bool> media-playing: false;
+    in property <string> media-title: "";
+    in property <string> media-artist: "";
     callback item-clicked(int);
     callback item-right-clicked(int);
+    callback media-prev-clicked();
+    callback media-play-pause-clicked();
+    callback media-next-clicked();
 
     Rectangle {
-        background: #1a1a1ad9;
+        background: Theme.surface-glass;
         border-radius: 22px;
 
         HorizontalLayout {
@@ -149,6 +179,55 @@ export component Dock inherits Window {
                 }
                 right-clicked => {
                     root.item-right-clicked(idx);
+                }
+            }
+
+            if root.media-active: Rectangle {
+                width: 1px;
+                height: 30px;
+                y: 13px;
+                background: #ffffff28;
+            }
+
+            if root.media-active: HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 4px;
+                spacing: 4px;
+                alignment: center;
+
+                VerticalLayout {
+                    width: 100px;
+                    alignment: center;
+                    spacing: 1px;
+                    Text {
+                        text: root.media-title;
+                        color: Theme.text;
+                        font-size: 11px;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                    if root.media-artist != "": Text {
+                        text: root.media-artist;
+                        color: Theme.text-muted;
+                        font-size: 9px;
+                        overflow: elide;
+                    }
+                }
+
+                MediaBtn {
+                    glyph: "\u{E892}";
+                    y: 16px;
+                    clicked => { root.media-prev-clicked(); }
+                }
+                MediaBtn {
+                    glyph: root.media-playing ? "\u{E769}" : "\u{E768}";
+                    y: 16px;
+                    clicked => { root.media-play-pause-clicked(); }
+                }
+                MediaBtn {
+                    glyph: "\u{E893}";
+                    y: 16px;
+                    clicked => { root.media-next-clicked(); }
                 }
             }
         }

@@ -1,6 +1,6 @@
-// Launcher Mashell (Tahap 2). Gaya mengikuti docs/UI-SPEC.md.
-// Semua warna ditulis eksplisit supaya tidak ikut tema terang/gelap Windows.
+// Launcher Mashell (Tahap 2–4). Gaya mengikuti docs/UI-SPEC.md.
 import { Palette } from "std-widgets.slint";
+import { Theme } from "theme.slint";
 
 export struct AppItem {
     name: string,
@@ -15,13 +15,14 @@ component FooterButton inherits Rectangle {
     width: 32px;
     height: 32px;
     border-radius: 16px;
-    background: ta.has-hover ? #444444 : #2a2a2a;
+    background: ta.has-hover ? Theme.hover : Theme.card;
+    animate background { duration: 120ms; easing: ease-out; }
 
     Text {
         text: root.glyph;
         font-family: "Segoe MDL2 Assets";
         font-size: 16px;
-        color: #ffffff;
+        color: Theme.text;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -41,8 +42,9 @@ component AppCell inherits Rectangle {
     height: 145px;
     border-radius: 10px;
     border-width: root.selected ? 2px : 0px;
-    border-color: #8b5cf6;
-    background: (ta.has-hover && !root.selected) ? #242424 : transparent;
+    border-color: Theme.accent;
+    background: (ta.has-hover && !root.selected) ? Theme.card : transparent;
+    animate background { duration: 120ms; easing: ease-out; }
 
     VerticalLayout {
         padding-top: 12px;
@@ -67,7 +69,7 @@ component AppCell inherits Rectangle {
         }
         Text {
             text: root.app.name;
-            color: #ffffff;
+            color: Theme.text;
             font-size: 12px;
             font-weight: 700;
             horizontal-alignment: center;
@@ -192,7 +194,7 @@ export component Launcher inherits Window {
     }
 
     Rectangle {
-        background: #1a1a1a;
+        background: Theme.surface;
         border-radius: 12px;
 
         fs := FocusScope {
@@ -252,9 +254,9 @@ export component Launcher inherits Window {
             width: 340px;
             height: 32px;
             border-radius: 8px;
-            background: #262626;
+            background: Theme.card;
             border-width: 1px;
-            border-color: root.query == "" ? #3a3a3a : #8b5cf6;
+            border-color: root.query == "" ? Theme.border : Theme.accent;
 
             Text {
                 x: 10px;
@@ -269,7 +271,7 @@ export component Launcher inherits Window {
                 width: parent.width - 44px;
                 visible: root.query == "";
                 text: "Ketik untuk mencari";
-                color: #8a8a8a;
+                color: Theme.text-muted;
                 font-size: 13px;
                 vertical-alignment: center;
             }
@@ -278,7 +280,7 @@ export component Launcher inherits Window {
                 width: parent.width - 44px;
                 visible: root.query != "";
                 text: root.query;
-                color: #ffffff;
+                color: Theme.text;
                 font-size: 13px;
                 font-weight: 700;
                 vertical-alignment: center;
@@ -291,10 +293,11 @@ export component Launcher inherits Window {
             width: 84px;
             height: 32px;
             border-radius: 6px;
-            background: view-ta.has-hover ? #363636 : #262626;
+            background: view-ta.has-hover ? Theme.hover : Theme.card;
+            animate background { duration: 120ms; easing: ease-out; }
             Text {
                 text: root.show-all-apps ? "Pinned" : "All Apps";
-                color: #ffffff;
+                color: Theme.text;
                 font-size: 13px;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -336,7 +339,7 @@ export component Launcher inherits Window {
                 height: 28px;
                 border-radius: 14px;
                 clip: true;
-                background: #8b5cf6;
+                background: Theme.accent;
                 if root.has-user-avatar: Image {
                     source: root.user-avatar;
                     width: 100%;
@@ -355,7 +358,7 @@ export component Launcher inherits Window {
             Text {
                 x: 38px;
                 text: root.user-name;
-                color: #ffffff;
+                color: Theme.text;
                 font-size: 14px;
                 font-weight: 700;
                 vertical-alignment: center;

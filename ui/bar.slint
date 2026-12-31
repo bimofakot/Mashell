@@ -1,16 +1,19 @@
-// Bar atas Mashell (Tahap 1). Gaya mengikuti docs/UI-SPEC.md.
+// Bar atas Mashell (Tahap 1–5). Gaya mengikuti docs/UI-SPEC.md.
+
+import { Theme } from "theme.slint";
 
 component Pill inherits Rectangle {
-    in property <color> fill: #1a1a1a;
+    in property <color> fill: Theme.surface;
     // Pil yang bisa diklik: TouchArea ditaruh DI LUAR layout supaya menutupi seluruh pil.
     in property <bool> clickable: false;
-    // Jarak kiri/kanan isi pil. Pil bundar kecil (seperti tombol ×) memakai 0.
+    // Jarak kiri/kanan isi pil. Pil bundar kecil memakai 0.
     in property <length> side-padding: 10px;
     callback clicked();
-    background: (root.clickable && pill-ta.has-hover) ? #2c2c2c : fill;
+    background: (root.clickable && pill-ta.has-hover) ? Theme.hover : fill;
     border-radius: self.height / 2;
     height: 24px;
     min-width: 24px;
+    animate background { duration: 120ms; easing: ease-out; }
 
     HorizontalLayout {
         padding-left: root.side-padding;
@@ -28,7 +31,7 @@ component Pill inherits Rectangle {
 }
 
 component Label inherits Text {
-    color: white;
+    color: Theme.text;
     font-size: 12px;
     font-weight: 700;
     vertical-alignment: center;
@@ -40,7 +43,8 @@ component IconFrame inherits Rectangle {
     width: 26px;
     height: 24px;
     border-radius: 12px;
-    background: ta.has-hover ? #3a3a3a : transparent;
+    background: ta.has-hover ? Theme.hover : transparent;
+    animate background { duration: 120ms; easing: ease-out; }
 
     @children
 
@@ -56,7 +60,7 @@ component IconButton inherits IconFrame {
         text: root.glyph;
         font-family: "Segoe MDL2 Assets";
         font-size: 13px;
-        color: white;
+        color: Theme.text;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -79,7 +83,7 @@ component WifiButton inherits IconFrame {
             height: 100%;
             viewbox-width: 16;
             viewbox-height: 16;
-            stroke: root.bars >= 3 ? white : #ffffff40;
+            stroke: root.bars >= 3 ? Theme.text : #88888866;
             stroke-width: 1.5px;
             stroke-line-cap: round;
             commands: "M 0.58 5.23 A 10.5 10.5 0 0 1 15.42 5.23";
@@ -90,7 +94,7 @@ component WifiButton inherits IconFrame {
             height: 100%;
             viewbox-width: 16;
             viewbox-height: 16;
-            stroke: root.bars >= 2 ? white : #ffffff40;
+            stroke: root.bars >= 2 ? Theme.text : #88888866;
             stroke-width: 1.5px;
             stroke-line-cap: round;
             commands: "M 3.05 7.70 A 7 7 0 0 1 12.95 7.70";
@@ -101,7 +105,7 @@ component WifiButton inherits IconFrame {
             height: 100%;
             viewbox-width: 16;
             viewbox-height: 16;
-            stroke: root.bars >= 1 ? white : #ffffff40;
+            stroke: root.bars >= 1 ? Theme.text : #88888866;
             stroke-width: 1.5px;
             stroke-line-cap: round;
             commands: "M 5.53 10.18 A 3.5 3.5 0 0 1 10.47 10.18";
@@ -113,7 +117,7 @@ component WifiButton inherits IconFrame {
             width: 2.4px;
             height: 2.4px;
             border-radius: 1.2px;
-            background: root.bars >= 1 ? white : #ffffff40;
+            background: root.bars >= 1 ? Theme.text : #88888866;
         }
     }
 }
@@ -138,8 +142,8 @@ export component Bar inherits Window {
     // Kosong = tidak ada pembaruan. Terisi = pembaruan sudah terunduh dan siap ditukar (D35).
     in property <string> update-text: "";
 
-    callback quit-clicked();
     callback apps-clicked();
+    callback tray-clicked();
     callback wifi-clicked();
     callback volume-clicked();
     callback notify-clicked();
@@ -155,16 +159,6 @@ export component Bar inherits Window {
         spacing: 4px;
         alignment: start;
 
-        Pill {
-            width: 24px;
-            side-padding: 0px;
-            clickable: true;
-            clicked => { root.quit-clicked(); }
-            Label {
-                text: "×";
-                horizontal-alignment: center;
-            }
-        }
         Pill {
             clickable: true;
             clicked => { root.apps-clicked(); }
@@ -196,12 +190,19 @@ export component Bar inherits Window {
         alignment: end;
 
         if root.update-text != "": Pill {
-            fill: #3b2a6b;
+            fill: Theme.accent;
             clickable: true;
             clicked => { root.update-clicked(); }
-            Label { text: root.update-text; }
+            Text {
+                text: root.update-text;
+                color: #ffffff;
+                font-size: 12px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
         }
         Pill {
+            IconButton { glyph: "\u{E70E}"; clicked => { root.tray-clicked(); } }
             WifiButton { bars: root.wifi-bars; clicked => { root.wifi-clicked(); } }
             IconButton {
                 glyph: root.volume-muted ? "\u{E74F}" : root.volume-level <= 0 ? "\u{E992}" : root.volume-level <= 33 ? "\u{E993}" : root.volume-level <= 66 ? "\u{E994}" : "\u{E767}";
@@ -221,7 +222,7 @@ export component Bar inherits Window {
                     y: (parent.height - self.height) / 2;
                     border-radius: 9px;
                     clip: true;
-                    background: #8b5cf6;
+                    background: Theme.accent;
                     if root.has-user-avatar: Image {
                         source: root.user-avatar;
                         width: 100%;

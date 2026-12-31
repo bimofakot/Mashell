@@ -80,6 +80,51 @@ pub fn register_top(h: isize, height: i32) -> Option<Rect> {
     }
 }
 
+/// Posisikan ulang appbar yang sudah terdaftar (mis. saat resolusi/DPI berubah atau ABN_POSCHANGED).
+pub fn reposition_top(h: isize, height: i32) {
+    if REGISTERED.load(Ordering::SeqCst) != h {
+        let _ = register_top(h, height);
+        return;
+    }
+    let mut abd = APPBARDATA {
+        cbSize: size_of::<APPBARDATA>() as u32,
+        hWnd: hwnd(h),
+        uCallbackMessage: WM_APP + 1,
+        uEdge: ABE_TOP,
+        ..Default::default()
+    };
+    // SAFETY: `abd` valid selama panggilan, cbSize benar, HWND milik proses ini.
+    unsafe {
+        let width = GetSystemMetrics(SM_CXSCREEN);
+        abd.rc = RECT {
+            left: 0,
+            top: 0,
+            right: width,
+            bottom: height,
+        };
+        SHAppBarMessage(ABM_QUERYPOS, &mut abd);
+        abd.rc.top = 0;
+        abd.rc.bottom = height;
+        SHAppBarMessage(ABM_SETPOS, &mut abd);
+        let r = abd.rc;
+        let _ = SetWindowPos(
+            hwnd(h),
+            Some(HWND_TOPMOST),
+            r.left,
+            r.top,
+            r.right - r.left,
+            r.bottom - r.top,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
+        );
+    }
+}
+
+/// Daftarkan ulang appbar setelah `TaskbarCreated` (Explorer restart).
+pub fn reregister_top(h: isize, height: i32) -> Option<Rect> {
+    REGISTERED.store(0, Ordering::SeqCst);
+    register_top(h, height)
+}
+
 /// Lepas appbar agar ruang layar dikembalikan. Aman dipanggil berkali-kali
 /// dan dari panic hook.
 pub fn unregister() {

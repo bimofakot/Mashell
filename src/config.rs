@@ -478,32 +478,96 @@ pub fn save_check_updates(enabled: bool) -> Result<(), String> {
     write_top_level_key("check_updates", if enabled { "true" } else { "false" })
 }
 
-/// Apakah cek pembaruan aktif (D35). Bawaan aktif; matikan dengan `check_updates = false` di bagian
-/// paling atas `config.toml` (sebelum tabel `[[pin]]` pertama).
-pub fn load_check_updates() -> bool {
-    let Some(path) = config_path() else {
-        return true;
-    };
-    std::fs::read_to_string(path)
-        .map(|t| parse_check_updates(&t))
-        .unwrap_or(true)
+pub fn save_resilience(enabled: bool) -> Result<(), String> {
+    write_top_level_key("resilience", if enabled { "true" } else { "false" })
 }
 
-pub fn parse_check_updates(text: &str) -> bool {
+pub fn save_hide_taskbar(enabled: bool) -> Result<(), String> {
+    write_top_level_key("hide_taskbar", if enabled { "true" } else { "false" })
+}
+
+pub fn save_autostart(enabled: bool) -> Result<(), String> {
+    write_top_level_key("autostart", if enabled { "true" } else { "false" })
+}
+
+pub fn save_theme(theme: &str) -> Result<(), String> {
+    let val = format!("\"{}\"", theme.trim());
+    write_top_level_key("theme", &val)
+}
+
+fn load_top_level_str(key_name: &str) -> Option<String> {
+    let path = config_path()?;
+    let text = std::fs::read_to_string(path).ok()?;
+    parse_top_level_str(&text, key_name)
+}
+
+pub fn parse_top_level_str(text: &str, key_name: &str) -> Option<String> {
     for raw in text.lines() {
         let line = raw.trim();
         if line.starts_with('[') {
-            break; // kunci di bawah tabel bukan milik tingkat atas
+            break;
         }
         let Some((key, value)) = line.split_once('=') else {
             continue;
         };
-        if key.trim() == "check_updates" {
+        if key.trim() == key_name {
             let value = value.split('#').next().unwrap_or("").trim();
-            return value != "false";
+            return Some(value.trim_matches('"').to_owned());
         }
     }
-    true
+    None
+}
+
+fn load_top_level_bool(key_name: &str, default: bool) -> bool {
+    let Some(path) = config_path() else {
+        return default;
+    };
+    std::fs::read_to_string(path)
+        .map(|t| parse_top_level_bool(&t, key_name, default))
+        .unwrap_or(default)
+}
+
+pub fn parse_top_level_bool(text: &str, key_name: &str, default: bool) -> bool {
+    match parse_top_level_str(text, key_name).as_deref() {
+        Some("true") => true,
+        Some("false") => false,
+        _ => default,
+    }
+}
+
+/// Apakah cek pembaruan aktif (D35). Bawaan aktif; matikan dengan `check_updates = false` di bagian
+/// paling atas `config.toml` (sebelum tabel `[[pin]]` pertama).
+pub fn load_check_updates() -> bool {
+    load_top_level_bool("check_updates", true)
+}
+
+pub fn parse_check_updates(text: &str) -> bool {
+    parse_top_level_bool(text, "check_updates", true)
+}
+
+/// Ketahanan appbar & DPI (D37). Bawaan nonaktif hingga dinyalakan di Pengaturan/`config.toml`.
+pub fn load_resilience() -> bool {
+    load_top_level_bool("resilience", false)
+}
+
+/// Sembunyikan taskbar Windows penuh (D26).
+pub fn load_hide_taskbar() -> bool {
+    load_top_level_bool("hide_taskbar", false)
+}
+
+/// Autostart opt-in (D27). Wajib mati secara bawaan.
+pub fn load_autostart() -> bool {
+    load_top_level_bool("autostart", false)
+}
+
+/// Tema warna UI (`dark`, `light`, `midnight`, `ocean`). Bawaan `dark`.
+pub fn load_theme() -> String {
+    match load_top_level_str("theme").as_deref() {
+        Some("light") => "light".into(),
+        Some("midnight") => "midnight".into(),
+        Some("ocean") => "ocean".into(),
+        _ => "dark".into(),
+    }
 }
 
 /// Urai teks config. Mengembalikan pin yang valid dan daftar masalah (satu string per masalah).
