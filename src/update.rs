@@ -360,7 +360,21 @@ fn check() -> Result<Option<Stage>, String> {
     {
         return Ok(Some(Stage::Ready(v)));
     }
-    let final_url = curl(&["-o", "NUL", "-w", "%{url_effective}"], LATEST_URL)?;
+    let final_url = curl(
+        &[
+            "--max-time",
+            "30",
+            "-H",
+            "Cache-Control: no-cache",
+            "-H",
+            "Pragma: no-cache",
+            "-o",
+            "NUL",
+            "-w",
+            "%{url_effective}",
+        ],
+        LATEST_URL,
+    )?;
     Ok(version_from_url(&final_url)
         .filter(|remote| is_newer(remote, local))
         .map(Stage::Available))
@@ -438,13 +452,17 @@ fn stage() -> std::sync::MutexGuard<'static, Stage> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// Cek di thread latar: sekali ~15 detik setelah start, lalu sehari sekali. Berhenti setelah ada
-/// versi baru. `set_label` mengisi teks pil di bar.
+/// Cek di thread latar: ~10 detik setelah start, lalu tiap 1 jam (atau retry cepat bila gagal
+/// jaringan saat startup). Berhenti setelah ada versi baru. `set_label` mengisi teks pil di bar.
 pub fn start_background(set_label: impl Fn(String) + Send + 'static) {
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(15));
+        std::thread::sleep(Duration::from_secs(10));
+        let mut fail_streak = 0u32;
         loop {
-            match check() {
+            if !matches!(*stage(), Stage::Idle) {
+                return;
+            }
+            let wait = match check() {
                 Ok(Some(found)) => {
                     let label = match &found {
                         Stage::Available(v) => format!("Update {v}: unduh"),
@@ -455,11 +473,49 @@ pub fn start_background(set_label: impl Fn(String) + Send + 'static) {
                     set_label(label);
                     return;
                 }
-                Ok(None) => log::info("cek pembaruan: sudah versi terbaru"),
-                Err(e) => log::warn(&format!("cek pembaruan gagal: {e}")),
-            }
-            std::thread::sleep(Duration::from_secs(24 * 3600));
+                Ok(None) => {
+                    fail_streak = 0;
+                    log::info("cek pembaruan: sudah versi terbaru");
+                    Duration::from_secs(3600)
+                }
+                Err(e) => {
+                    fail_streak = fail_streak.saturating_add(1);
+                    log::warn(&format!("cek pembaruan gagal: {e}"));
+                    let secs = match fail_streak {
+                        1 => 60,
+                        2 => 180,
+                        3 => 300,
+                        _ => 900,
+                    };
+                    Duration::from_secs(secs)
+                }
+            };
+            std::thread::sleep(wait);
         }
+    });
+}
+
+/// Cek pembaruan secara manual di thread latar (mis. dari Pengaturan).
+pub fn check_now(
+    set_label: impl Fn(String) + Send + 'static,
+    on_done: impl Fn(Result<Option<String>, String>) + Send + 'static,
+) {
+    std::thread::spawn(move || match check() {
+        Ok(Some(found)) => {
+            let (ver, label) = match &found {
+                Stage::Available(v) => (v.clone(), format!("Update {v}: unduh")),
+                Stage::Ready(v) => (v.clone(), ready_label(v, Kind::current())),
+                Stage::Idle | Stage::Downloading => {
+                    on_done(Ok(None));
+                    return;
+                }
+            };
+            *stage() = found;
+            set_label(label);
+            on_done(Ok(Some(ver)));
+        }
+        Ok(None) => on_done(Ok(None)),
+        Err(e) => on_done(Err(e)),
     });
 }
 
