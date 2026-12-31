@@ -22,8 +22,10 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ### Ditambahkan
 - Foto profil asli akun Windows (D50) di topbar dan footer launcher, dibaca dari registry `AccountPicture\Users\<SID>` atau `ProgramData\Microsoft\User Account Pictures` dengan fallback ke inisial nama pengguna.
+- Pin default launcher (D54) untuk aplikasi umum Windows 10 (disembunyikan otomatis bila tidak terpasang), tombol pin/unpin ke `pins.toml`, tombol ganti tampilan `Pinned` / `All Apps`, serta reset otomatis ke tampilan pin setiap kali launcher dibuka ulang.
+- Flyout popup ringan di topbar (D51) untuk Wi-Fi, suara, notifikasi, dan pengaturan cepat.
 
-Rencana: widget musik, tray minimal & flyout topbar (Tahap 4 lanjutan), autostart dan rilis (Tahap 5). Lihat `docs/ROADMAP.md`.
+Rencana: widget musik & penyembunyian taskbar penuh (Tahap 4–5), autostart dan rilis. Lihat `docs/ROADMAP.md`.
 
 ## [0.1.9] - 2026-12-30
 
