@@ -10,7 +10,11 @@ Aturan kerja:
 
 ## Sedang berjalan (`Now`) — Target `v0.1.12`
 
-Menunggu merge PR `v0.1.11` (`feat/tahap-4-5`), lalu perapian lanjutan berdasarkan hasil uji manual dan finalisasi gaya logo (Q14).
+Fokus pada perapian pasca-rilis `v0.1.11`, finalisasi gaya logo (Q14), audit RAM, serta verifikasi pembaruan otomatis langsung.
+
+- [ ] **Finalisasi gaya logo (Q14, D29):** putuskan pilihan logo dari `assets/` (`logo-1-shell.svg`, `logo-2-monogram.svg`, `logo-3-layers.svg`), ekspor ke `.ico` multi-ukuran final, dan selaraskan warna aksen pil "Update X" (D53).
+- [ ] **Verifikasi pembaruan di lapangan (D41):** uji alur deteksi, unduh, dan pasang pembaruan otomatis dari instalasi `v0.1.11` saat rilis `v0.1.12` terbit.
+- [ ] **Audit RAM & performa:** ukur ulang dengan `scripts/measure.ps1` pada kondisi rilis harian (bar + launcher + dock + tray + SMTC), catat hasil di `docs/PROGRESS.md`.
 
 ---
 
@@ -18,26 +22,24 @@ Menunggu merge PR `v0.1.11` (`feat/tahap-4-5`), lalu perapian lanjutan berdasark
 
 ### Tahap 4 (lanjutan) — Musik, Tema & Polesan (`v0.1.x` / menuju `v0.2.0`)
 
-- [ ] **Widget musik di dock:** judul, sampul, sebelumnya/jeda/berikutnya lewat `Windows.Media.Control` (D13).
-- [ ] **Animasi ringan:** transisi halus tanpa timer animasi saat idle.
-- [ ] **Tema warna & Pengaturan lengkap (D52):** tema warna lewat `config.toml`; perluas jendela GUI Pengaturan Mashell untuk mengelola kunci ketahanan (D37), autostart (D27), cek pembaruan (D41), dan pin.
-
-*Selesai bila:* widget musik & tema stabil, GUI Pengaturan terhubung ke logika nyata (tanpa stub), dan RAM total tetap < 80 MB.
+- [x] **Widget musik di dock:** judul, sampul, sebelumnya/jeda/berikutnya lewat `Windows.Media.Control` (D13). *(Selesai di `v0.1.11`)*
+- [x] **Animasi ringan:** transisi halus tanpa timer animasi saat idle (`120ms`). *(Selesai di `v0.1.11`)*
+- [x] **Tema warna & Pengaturan lengkap (D52):** tema warna lewat `config.toml`; jendela GUI Pengaturan Mashell mengelola kunci ketahanan (D37), autostart (D27), cek pembaruan (D41), dan mode dock. *(Selesai di `v0.1.11`)*
 
 ### Tahap 3e — Realtime & Ketahanan (opsional, D37)
 
-- [ ] **Recycle Bin realtime (D48):** `SHChangeNotifyRegister` ke jendela pesan tersembunyi + polling cadangan 60 detik, serta pemisahan jendela Recycle Bin dari File Explorer di dock.
-- [ ] **Ketahanan appbar & DPI:** `TaskbarCreated`, `ABN_POSCHANGED`, naikkan topmost, dan tangani perubahan resolusi/DPI (aktif hanya bila dinyalakan di Pengaturan/`config.toml`).
+- [x] **Recycle Bin realtime (D48):** `SHChangeNotifyRegister` ke jendela pesan tersembunyi + polling cadangan 60 detik, serta pemisahan jendela Recycle Bin dari File Explorer di dock. *(Selesai di `v0.1.7` / `v0.1.11`)*
+- [x] **Ketahanan appbar & DPI (D37):** `TaskbarCreated`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `PBT_APMRESUMEAUTOMATIC`, naikkan topmost, dan tangani perubahan resolusi/DPI. *(Selesai di `v0.1.11`)*
 
 ### Tahap 5 — Pemakaian Harian (`v0.2.0` / menuju `v1.0.0`)
 
 Syarat masuk: system tray & flyout (`D51`) sudah stabil agar pengguna tidak kehilangan kontrol saat taskbar Windows disembunyikan.
 
-- [ ] **Sembunyikan taskbar Windows penuh (D26):** sembunyikan `Shell_TrayWnd` & `Shell_SecondaryTrayWnd` dengan pemulihan wajib saat keluar normal, panic, `Ctrl+Alt+Q`, `--restore-taskbar`, dan `TaskbarCreated`.
-- [ ] **Autostart opt-in (D27):** atur `HKCU\...\Run` lewat `config.toml` (`autostart = true`) dan `--autostart on/off`.
-- [ ] **Logo & ikon aplikasi (D29, Q14, D53):** pilih gaya logo (Q14), sematkan `.ico` multi-ukuran lewat `build.rs`, dan sesuaikan warna aksen pil "Update X".
-- [ ] **Lepas tombol `×` di topbar:** setelah jalur keluar lewat menu profil (D53) & `Ctrl+Alt+Q` (D17) teruji stabil.
-- [~] **Verifikasi pembaruan (D41):** pastikan alur cek & konfirmasi pembaruan (terpasang vs portable) teruji penuh saat rilis baru terbit.
+- [x] **Sembunyikan taskbar Windows penuh (D26):** sembunyikan `Shell_TrayWnd` & `Shell_SecondaryTrayWnd` dengan pemulihan wajib saat keluar normal, panic, `Ctrl+Alt+Q`, `--restore-taskbar`, dan `TaskbarCreated`. *(Selesai di `v0.1.11`)*
+- [x] **Autostart opt-in (D27):** atur `HKCU\...\Run` lewat `config.toml` (`autostart = true`) dan `--autostart on/off`. *(Selesai di `v0.1.11`)*
+- [x] **Lepas tombol `×` di topbar:** setelah jalur keluar lewat menu profil (D53) & `Ctrl+Alt+Q` (D17) teruji stabil. *(Selesai di `v0.1.11`)*
+- [~] **Logo & ikon aplikasi (D29, Q14, D53):** sematkan `.ico` multi-ukuran dan `VersionInfo` lewat `build.rs` *(selesai di `v0.1.11`)*; pemilihan gaya logo final (Q14) berjalan di `v0.1.12`.
+- [~] **Verifikasi pembaruan (D41):** cek tiap 1 jam, retry cepat, dan tombol cek manual *(selesai di `v0.1.11`)*; verifikasi pembaruan live menunggu rilis berikutnya.
 - [ ] **Audit RAM akhir:** ukur ulang dengan `scripts/measure.ps1`, bandingkan dengan Seelen UI (753,2 MB), catat di `docs/PROGRESS.md`.
 
 ---
@@ -50,7 +52,7 @@ Syarat masuk: system tray & flyout (`D51`) sudah stabil agar pengguna tidak kehi
 
 ---
 
-## Ringkasan tahap selesai (`v0.1.0` – `v0.1.9`)
+## Ringkasan tahap selesai (`v0.1.0` – `v0.1.11`)
 
 Detail riwayat perubahan tiap versi ada di [`CHANGELOG.md`](../CHANGELOG.md).
 
