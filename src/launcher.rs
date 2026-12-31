@@ -1,6 +1,7 @@
 //! Launcher: daftar aplikasi, pencarian, buka/tutup, aksi power.
 
 use crate::appcache::{self, AppRaw};
+use crate::config::{self, Pin};
 use crate::handle::hwnd_of;
 use crate::log;
 use crate::win;
@@ -26,7 +27,9 @@ struct AppEntry {
 pub struct Controller {
     ui: Launcher,
     apps: RefCell<Vec<AppEntry>>,
+    pinned: RefCell<Vec<Pin>>,
     query: RefCell<String>,
+    show_all: Cell<bool>,
     model: Rc<VecModel<AppItem>>,
     hwnd: Cell<Option<isize>>,
     activate_timer: Timer,
@@ -63,7 +66,9 @@ pub fn init(user: &str, avatar: Option<&slint::Image>) -> Result<(), slint::Plat
     let c = Rc::new(Controller {
         ui,
         apps: RefCell::new(Vec::new()),
+        pinned: RefCell::new(config::load_launcher_pins()),
         query: RefCell::new(String::new()),
+        show_all: Cell::new(false),
         model,
         hwnd: Cell::new(None),
         activate_timer: Timer::default(),
@@ -110,6 +115,17 @@ impl Controller {
                 log::warn(&format!("gagal membuka aplikasi (kode {code}): {path}"));
             }
             c.hide();
+        });
+
+        let c = self.clone();
+        self.ui.on_toggle_view(move || {
+            c.show_all.set(!c.show_all.get());
+            c.refilter();
+        });
+
+        let c = self.clone();
+        self.ui.on_toggle_pin(move |name, path| {
+            c.toggle_pin(&name, &path);
         });
 
         let c = self.clone();
@@ -177,23 +193,73 @@ impl Controller {
         self.refilter();
     }
 
+    fn is_pinned(pins: &[Pin], app: &AppEntry) -> bool {
+        let app_path = app.path.to_lowercase();
+        let app_name = app.name.to_lowercase();
+        pins.iter().any(|p| {
+            let pt = p.target.to_lowercase();
+            let pn = p.name.to_lowercase();
+            app_path == pt || app_name == pn || app_path.ends_with(&format!("\\{pt}"))
+        })
+    }
+
+    fn toggle_pin(&self, name: &str, path: &str) {
+        let mut pins = self.pinned.borrow_mut();
+        let path_low = path.to_lowercase();
+        let name_low = name.to_lowercase();
+        if let Some(pos) = pins.iter().position(|p| {
+            let pt = p.target.to_lowercase();
+            let pn = p.name.to_lowercase();
+            path_low == pt || name_low == pn || path_low.ends_with(&format!("\\{pt}"))
+        }) {
+            pins.remove(pos);
+        } else {
+            pins.push(Pin {
+                name: name.to_string(),
+                target: path.to_string(),
+            });
+        }
+        if let Err(e) = config::save_launcher_pins(&pins) {
+            log::warn(&format!("gagal menyimpan pin launcher: {e}"));
+        }
+        drop(pins);
+        self.refilter();
+    }
+
     fn refilter(&self) {
         let q = self.query.borrow().to_lowercase();
+        let show_all = self.show_all.get();
+        self.ui.set_show_all_apps(show_all);
         self.ui
             .set_query(SharedString::from(self.query.borrow().as_str()));
         let apps = self.apps.borrow();
-        let mut hits: Vec<&AppEntry> = apps
+        let pins = self.pinned.borrow();
+        let mut hits: Vec<(&AppEntry, bool)> = apps
             .iter()
-            .filter(|a| q.is_empty() || a.name.to_lowercase().contains(&q))
+            .filter_map(|a| {
+                let pinned = Self::is_pinned(&pins, a);
+                if !q.is_empty() {
+                    if a.name.to_lowercase().contains(&q) {
+                        Some((a, pinned))
+                    } else {
+                        None
+                    }
+                } else if show_all || pinned {
+                    Some((a, pinned))
+                } else {
+                    None
+                }
+            })
             .collect();
         // Yang diawali kata yang diketik tampil lebih dulu.
-        hits.sort_by_key(|a| !(q.is_empty() || a.name.to_lowercase().starts_with(&q)));
+        hits.sort_by_key(|(a, _)| !(q.is_empty() || a.name.to_lowercase().starts_with(&q)));
         let items: Vec<AppItem> = hits
             .into_iter()
-            .map(|a| AppItem {
+            .map(|(a, pinned)| AppItem {
                 name: a.name.as_str().into(),
                 icon: a.icon.clone(),
                 path: a.path.as_str().into(),
+                pinned,
             })
             .collect();
         self.model.set_vec(items);
@@ -210,6 +276,8 @@ impl Controller {
     }
 
     fn show(self: &Rc<Self>) {
+        // D54: selalu kembali ke tampilan pin saat dibuka ulang.
+        self.show_all.set(false);
         self.query.borrow_mut().clear();
         self.refilter();
         self.ui.set_power_open(false);

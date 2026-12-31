@@ -58,8 +58,37 @@ fn pins_path() -> Option<PathBuf> {
 pub struct PinsFile {
     /// True bila pengguna pernah mengubah pin dock dari UI (bahkan bila hasilnya kosong).
     pub dock_managed: bool,
+    /// True bila pengguna pernah mengubah pin launcher dari UI (bahkan bila hasilnya kosong).
+    pub launcher_managed: bool,
     pub dock: Vec<Pin>,
     pub launcher: Vec<Pin>,
+}
+
+/// Pin bawaan launcher (D54). Hanya aplikasi umum Windows 10; yang tidak terpasang
+/// otomatis disembunyikan saat pencocokan dengan daftar aplikasi / PATH.
+pub fn default_launcher_pins() -> Vec<Pin> {
+    vec![
+        Pin {
+            name: "File Explorer".into(),
+            target: "explorer.exe".into(),
+        },
+        Pin {
+            name: "Notepad".into(),
+            target: "notepad.exe".into(),
+        },
+        Pin {
+            name: "Calculator".into(),
+            target: "calc.exe".into(),
+        },
+        Pin {
+            name: "Command Prompt".into(),
+            target: "cmd.exe".into(),
+        },
+        Pin {
+            name: "Task Manager".into(),
+            target: "taskmgr.exe".into(),
+        },
+    ]
 }
 
 /// Urai teks `pins.toml`.
@@ -113,7 +142,10 @@ pub fn parse_pins_file(text: &str) -> (PinsFile, Vec<String>) {
                     out.dock_managed = true;
                     Section::Dock
                 }
-                "[[launcher]]" => Section::Launcher,
+                "[[launcher]]" => {
+                    out.launcher_managed = true;
+                    Section::Launcher
+                }
                 _ => Section::Other,
             };
             if matches!(section, Section::Dock | Section::Launcher) {
@@ -131,6 +163,9 @@ pub fn parse_pins_file(text: &str) -> (PinsFile, Vec<String>) {
             if key == "dock_managed" {
                 let v = value.split('#').next().unwrap_or("").trim();
                 out.dock_managed = v == "true";
+            } else if key == "launcher_managed" {
+                let v = value.split('#').next().unwrap_or("").trim();
+                out.launcher_managed = v == "true";
             }
             continue;
         }
@@ -178,6 +213,9 @@ pub fn format_pins_file(file: &PinsFile) -> String {
     if file.dock_managed {
         out.push_str("dock_managed = true\n");
     }
+    if file.launcher_managed {
+        out.push_str("launcher_managed = true\n");
+    }
     for p in &file.dock {
         out.push_str("\n[[dock]]\nname = ");
         out.push_str(&escape_toml_string(&p.name));
@@ -211,6 +249,41 @@ pub fn save_dock_pins(pins: &[Pin]) -> Result<(), String> {
     }
     std::fs::write(&path, format_pins_file(&data))
         .map_err(|e| format!("gagal menulis {}: {e}", path.display()))
+}
+
+/// Simpan daftar pin launcher ke `%APPDATA%\Mashell\pins.toml` tanpa menyentuh `config.toml`
+/// dan tanpa menghapus daftar `[[dock]]` yang sudah ada.
+pub fn save_launcher_pins(pins: &[Pin]) -> Result<(), String> {
+    let Some(path) = pins_path() else {
+        return Err("APPDATA tidak tersedia".into());
+    };
+    let mut data = std::fs::read_to_string(&path)
+        .map(|t| parse_pins_file(&t).0)
+        .unwrap_or_default();
+    data.launcher_managed = true;
+    data.launcher = pins.to_vec();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("gagal buat folder: {e}"))?;
+    }
+    std::fs::write(&path, format_pins_file(&data))
+        .map_err(|e| format!("gagal menulis {}: {e}", path.display()))
+}
+
+/// Baca daftar pin launcher. Memprioritaskan `pins.toml` (jika `launcher_managed = true`, termasuk
+/// bila kosong). Bila belum dikelola, jatuh kembali ke `default_launcher_pins()` yang terpasang.
+pub fn load_launcher_pins() -> Vec<Pin> {
+    if let Some(path) = pins_path()
+        && let Ok(text) = std::fs::read_to_string(&path)
+    {
+        let (pf, problems) = parse_pins_file(&text);
+        for p in &problems {
+            crate::log::warn(&format!("pins.toml: {p}"));
+        }
+        if pf.launcher_managed {
+            return pf.launcher;
+        }
+    }
+    available_pins(default_launcher_pins(), &crate::dock_model::search_dirs())
 }
 
 /// Buang pin bawaan yang programnya tidak ada di PC ini (mis. `notepad.exe` yang sudah dilepas).
@@ -641,6 +714,7 @@ target = "C:\\Program Files\\Google\\chrome.exe"  # path
     fn pins_file_roundtrip_dock_dan_launcher_terpisah() {
         let original = PinsFile {
             dock_managed: true,
+            launcher_managed: true,
             dock: vec![Pin {
                 name: "File Explorer".into(),
                 target: r"C:\Windows\explorer.exe".into(),
@@ -660,6 +734,7 @@ target = "C:\\Program Files\\Google\\chrome.exe"  # path
     fn pins_file_dock_managed_bisa_kosong() {
         let original = PinsFile {
             dock_managed: true,
+            launcher_managed: false,
             dock: Vec::new(),
             launcher: Vec::new(),
         };
@@ -680,5 +755,17 @@ target = "C:\\Program Files\\Google\\chrome.exe"  # path
         let inserted = upsert_top_level_key(&updated, "dock_mode", "\"auto_hide\"");
         assert!(inserted.contains("dock_mode = \"auto_hide\""));
         assert!(inserted.find("dock_mode").unwrap() < inserted.find("[[pin]]").unwrap());
+    }
+
+    #[test]
+    fn pin_bawaan_launcher_yang_tidak_ada_disembunyikan() {
+        let dir = std::env::temp_dir().join(format!("mashell-lpin-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("notepad.exe"), b"x").unwrap();
+        std::fs::write(dir.join("calc.exe"), b"x").unwrap();
+        let left = available_pins(default_launcher_pins(), std::slice::from_ref(&dir));
+        let names: Vec<_> = left.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Notepad", "Calculator"]);
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
