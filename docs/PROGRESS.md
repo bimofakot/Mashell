@@ -5,7 +5,8 @@ Jaga tetap pendek (target ≤ 35 baris). Riwayat sesi panjang masuk ke `docs/LOG
 ## Status sekarang
 
 - `origin/main` terakhir: **`92815b4`** (`v0.1.11` merge PR #26).
-- Branch/PR aktif: Tidak ada (posisi `main` bersih, siap buat branch baru untuk `v0.1.12`).
+- Branch/PR aktif: **`build/skrip-ikon`** (target `v0.1.12`):
+  - Tambah `scripts/buat-ikon.ps1` untuk membuat `assets/mashell.ico` multi-ukuran dari `.svg`/`.png`/`.jpg`/dll. dengan cadangan `.old`, `.old.2`, dst.
 - Rilis `v0.1.11` selesai:
   - Ketahanan appbar & DPI (`TaskbarCreated`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `PBT_APMRESUMEAUTOMATIC`, D37).
   - Widget musik SMTC (D13), tema warna live (`dark`/`light`/`midnight`/`ocean`), animasi `120ms`, Pengaturan lengkap (D52).
@@ -16,8 +17,8 @@ Jaga tetap pendek (target ≤ 35 baris). Riwayat sesi panjang masuk ke `docs/LOG
 
 ## Langkah berikutnya
 
-1. Diskusikan dan putuskan pilihan gaya logo Mashell (**Q14**).
-2. Buat branch baru untuk target `v0.1.12` bila ada penyesuaian kode/aset yang akan dikerjakan.
+1. Diskusikan dan putuskan pilihan gaya logo Mashell (**Q14**); bila perlu ubah ikon pakai `pwsh scripts/buat-ikon.ps1`.
+2. Lanjutkan di branch `build/skrip-ikon` dengan commit atomik per fitur untuk target `v0.1.12`, atau merge setelah siap.
 3. Verifikasi alur pembaruan otomatis (dari `0.1.11` ke `0.1.12`) dan lakukan audit RAM (`scripts/measure.ps1`).
 
 ## Prompt sesi berikutnya

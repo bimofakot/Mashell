@@ -22,6 +22,9 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 Rencana: perapian lanjutan berdasarkan hasil uji `v0.1.11` dan finalisasi gaya logo (Q14). Lihat `docs/ROADMAP.md`.
 
+### Ditambahkan
+- Skrip `scripts/buat-ikon.ps1` untuk membuat `assets/mashell.ico` multi-ukuran (`16, 24, 32, 48, 256 px`) dari gambar (`.svg`, `.png`, `.jpg`, `.webp`, `.bmp`, dll.) secara otomatis maupun interaktif, disertai cadangan berurutan (`.old`, `.old.2`, `.old.3`, dst.).
+
 ## [0.1.11] - 2026-12-31
 
 ### Ditambahkan
