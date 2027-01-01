@@ -12,7 +12,7 @@ Aturan kerja:
 
 Fokus pada perapian pasca-rilis `v0.1.11`, finalisasi gaya logo (Q14), audit RAM, serta verifikasi pembaruan otomatis langsung.
 
-- [ ] **Finalisasi gaya logo (Q14, D29):** putuskan pilihan logo dari `assets/` (`logo-1-shell.svg`, `logo-2-monogram.svg`, `logo-3-layers.svg`), ekspor ke `.ico` multi-ukuran final, dan selaraskan warna aksen pil "Update X" (D53).
+- [x] **Finalisasi gaya logo (Q14, D29):** dipilih `assets/logo-3-layers.svg` (Dark Zinc + Violet-Blue) dan diekspor ke `assets/mashell.ico` multi-ukuran (16, 24, 32, 48, 256 px).
 - [ ] **Verifikasi pembaruan di lapangan (D41):** uji alur deteksi, unduh, dan pasang pembaruan otomatis dari instalasi `v0.1.11` saat rilis `v0.1.12` terbit.
 - [ ] **Audit RAM & performa:** ukur ulang dengan `scripts/measure.ps1` pada kondisi rilis harian (bar + launcher + dock + tray + SMTC), catat hasil di `docs/PROGRESS.md`.
 
@@ -38,7 +38,7 @@ Syarat masuk: system tray & flyout (`D51`) sudah stabil agar pengguna tidak kehi
 - [x] **Sembunyikan taskbar Windows penuh (D26):** sembunyikan `Shell_TrayWnd` & `Shell_SecondaryTrayWnd` dengan pemulihan wajib saat keluar normal, panic, `Ctrl+Alt+Q`, `--restore-taskbar`, dan `TaskbarCreated`. *(Selesai di `v0.1.11`)*
 - [x] **Autostart opt-in (D27):** atur `HKCU\...\Run` lewat `config.toml` (`autostart = true`) dan `--autostart on/off`. *(Selesai di `v0.1.11`)*
 - [x] **Lepas tombol `×` di topbar:** setelah jalur keluar lewat menu profil (D53) & `Ctrl+Alt+Q` (D17) teruji stabil. *(Selesai di `v0.1.11`)*
-- [~] **Logo & ikon aplikasi (D29, Q14, D53):** sematkan `.ico` multi-ukuran dan `VersionInfo` lewat `build.rs` *(selesai di `v0.1.11`)*; pemilihan gaya logo final (Q14) berjalan di `v0.1.12`.
+- [x] **Logo & ikon aplikasi (D29, Q14):** sematkan `.ico` multi-ukuran (`logo-3-layers.svg`) dan `VersionInfo` lewat `build.rs`.
 - [~] **Verifikasi pembaruan (D41):** cek tiap 1 jam, retry cepat, dan tombol cek manual *(selesai di `v0.1.11`)*; verifikasi pembaruan live menunggu rilis berikutnya.
 - [ ] **Audit RAM akhir:** ukur ulang dengan `scripts/measure.ps1`, bandingkan dengan Seelen UI (753,2 MB), catat di `docs/PROGRESS.md`.
 

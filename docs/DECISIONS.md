@@ -25,7 +25,7 @@ Keputusan lama yang sudah tergantikan/setup awal serta pertanyaan `Q*` yang suda
 | D25 | Ikon wifi di bar digambar dengan elemen `Path` Slint, ikon lain tetap glyph Segoe MDL2 Assets (mengubah D11 hanya untuk satu ikon) | Glyph wifi Segoe MDL2 tidak simetris di dalam kotaknya. |
 | D26 | Sembunyikan taskbar Windows sepenuhnya (menggantikan D9): simpan status auto-hide awal, set auto-hide lewat `ABM_SETSTATE`, sembunyikan `Shell_TrayWnd` & `Shell_SecondaryTrayWnd`, pulihkan saat keluar normal, panic, hotkey darurat, `--restore-taskbar`, dan `TaskbarCreated`. Tahap 5 | Disetujui Andra, 26 Des 2026 (syarat: tray minimal & flyout di D51 sudah siap). |
 | D27 | Autostart: nilai `Mashell` di `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` berisi path exe (tanpa admin), opt-in lewat `config.toml` (`autostart = true`) dan `--autostart on/off`. Tahap 5 | Disetujui Andra, 26 Des 2026. |
-| D29 | Logo dan ikon aplikasi buatan sendiri (bukan salinan Seelen), SVG sederhana diekspor ke `.ico` (16, 24, 32, 48, 256 px), disematkan lewat `build.rs` dengan `winresource` (`rc.exe`). Tahap 5 | Disetujui Andra, 26 Des 2026. Gaya logo: Q14. |
+| D29 | Logo dan ikon aplikasi buatan sendiri (bukan salinan Seelen), SVG sederhana diekspor ke `.ico` (16, 24, 32, 48, 256 px), disematkan lewat `build.rs` dengan `winresource` (`rc.exe`). Tahap 5 | Disetujui Andra, 26 Des 2026. Gaya logo final: `assets/logo-3-layers.svg` (Q14, 1 Jan 2027). |
 | D31 | Perubahan yang hanya menyentuh `.md` atau isi `docs/` boleh langsung di-commit dan di-push ke `main` tanpa branch/PR. Kode, workflow, dan skrip tetap lewat PR | Permintaan Andra, 26 Des 2026. |
 | D33 | Rilis berisi `mashell.exe` dan `.sha256` (tanpa zip) serta installer `Setup.exe` + `.sha256` (D40). Catatan rilis memuat tautan ke LICENSE dan README | Permintaan Andra, 26 Des 2026. |
 | D34 | Dock: ikon pin dibuat proses anak `--build-cache` ke `pins.cache`; proses utama hanya membaca (tanpa ikon tampil huruf awal). Jendela dikelompokkan per exe, urutan ikon tetap (pin `pins.toml`, lalu app lain) | Konsisten dengan D20 (RAM). |
@@ -50,6 +50,4 @@ Keputusan lama yang sudah tergantikan/setup awal serta pertanyaan `Q*` yang suda
 
 ## Pertanyaan terbuka
 
-| # | Pertanyaan | Kapan diputuskan |
-|---|---|---|
-| Q14 | Gaya logo Mashell (bentuk, warna, kesan). Agent akan mengajukan 2 sampai 3 usulan SVG saat Tahap 5 | Ditunda ke Tahap 5 |
+*(Tidak ada pertanyaan terbuka saat ini.)*

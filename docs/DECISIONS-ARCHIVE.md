@@ -33,6 +33,7 @@ Keputusan yang masih aktif berlaku ada di [`docs/DECISIONS.md`](DECISIONS.md).
 | Q3 | Renderer Slint | Selesai — D16 (`software`). |
 | Q4 | Lisensi repo | Selesai — D22 (`GPL-3.0-only`). |
 | Q5 | Hotkey & sumber daftar launcher | Selesai — D18 (`Alt+Space`, Start Menu `.lnk`). |
+| Q14 | Gaya logo Mashell | Selesai — memilih `assets/logo-3-layers.svg` (Dark Zinc + Violet-Blue), diekspor ke `assets/mashell.ico` multi-ukuran. |
 | Q6 | Penutupan launcher & cache ikon | Selesai — D18 & D20 (`apps.cache` via proses anak). |
 | Q7 | Foto profil di launcher dan bar | Selesai — D50. |
 | Q8 | Sembunyi vs hancurkan jendela launcher | Selesai — D18 & Tahap 2 (hide, +0,2 MB setelah 10× buka-tutup). |
