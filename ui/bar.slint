@@ -123,6 +123,8 @@ component WifiButton inherits IconFrame {
 }
 
 export component Bar inherits Window {
+    title: "Mashell Bar";
+    icon: @image-url("../assets/mashell-64.png");
     no-frame: true;
     always-on-top: true;
     background: transparent;
@@ -162,6 +164,12 @@ export component Bar inherits Window {
         Pill {
             clickable: true;
             clicked => { root.apps-clicked(); }
+            Image {
+                source: @image-url("../assets/mashell-64.png");
+                width: 15px;
+                height: 15px;
+                y: (parent.height - self.height) / 2;
+            }
             Label { text: "Apps Menu"; }
         }
     }
@@ -202,7 +210,7 @@ export component Bar inherits Window {
             }
         }
         Pill {
-            IconButton { glyph: "\u{E70E}"; clicked => { root.tray-clicked(); } }
+            IconButton { glyph: "\u{E70D}"; clicked => { root.tray-clicked(); } }
             WifiButton { bars: root.wifi-bars; clicked => { root.wifi-clicked(); } }
             IconButton {
                 glyph: root.volume-muted ? "\u{E74F}" : root.volume-level <= 0 ? "\u{E992}" : root.volume-level <= 33 ? "\u{E993}" : root.volume-level <= 66 ? "\u{E994}" : "\u{E767}";

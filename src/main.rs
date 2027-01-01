@@ -363,7 +363,10 @@ fn show_tray_menu(owner_hwnd: isize) {
     }
     let icons = win::tray::list_icons();
     if icons.is_empty() {
-        let _ = win::shell::show_popup_menu(owner_hwnd, &[(1, "Tidak ada ikon tray aktif", false)]);
+        let _ = win::shell::show_popup_menu_below(
+            owner_hwnd,
+            &[(1, "Tidak ada ikon tray aktif", false)],
+        );
         return;
     }
     let items: Vec<(u32, &str, bool)> = icons
@@ -371,7 +374,7 @@ fn show_tray_menu(owner_hwnd: isize) {
         .enumerate()
         .map(|(i, it)| ((i + 1) as u32, it.label.as_str(), true))
         .collect();
-    if let Some(choice) = win::shell::show_popup_menu(owner_hwnd, &items)
+    if let Some(choice) = win::shell::show_popup_menu_below(owner_hwnd, &items)
         && let Some(it) = icons.get((choice as usize).saturating_sub(1))
     {
         win::tray::activate(it, false);

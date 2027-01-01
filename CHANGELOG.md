@@ -20,7 +20,14 @@ Workflow *Release* membuat tag dan GitHub Release otomatis, dengan isi dari bagi
 
 ## [Belum dirilis]
 
-Rencana: perapian lanjutan berdasarkan hasil uji `v0.1.11` dan finalisasi gaya logo (Q14). Lihat `docs/ROADMAP.md`.
+### Ditambahkan
+- Finalisasi logo Mashell (`assets/logo-3-layers.svg`, Q14) yang diekspor ke `assets/mashell.ico` multi-ukuran dan `assets/mashell-64.png`, dipasang pada ikon jendela (`Bar`, `Launcher`, `Dock`, `SettingsWindow`), header Pengaturan Mashell, serta pil `Apps Menu` di topbar.
+
+### Diperbaiki
+- Ikon chevron system tray di topbar kini menghadap ke bawah (`\u{E70D}`) dan menu popup tray muncul tepat di bawah topbar (`show_popup_menu_below`) seperti flyout topbar lainnya.
+
+### Ditambahkan
+- Skrip `scripts/buat-ikon.ps1` untuk membuat `assets/mashell.ico` multi-ukuran (`16, 24, 32, 48, 256 px`) dari gambar (`.svg`, `.png`, `.jpg`, `.webp`, `.bmp`, dll.) secara otomatis maupun interaktif, disertai cadangan berurutan (`.old`, `.old.2`, `.old.3`, dst.).
 
 ## [0.1.11] - 2026-12-31
 
