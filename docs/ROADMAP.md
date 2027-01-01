@@ -8,13 +8,11 @@ Aturan kerja:
 
 ---
 
-## Sedang berjalan (`Now`) — Target `v0.1.12`
+## Sedang berjalan (`Now`) — Target `v0.1.13`
 
-Fokus pada perapian pasca-rilis `v0.1.11`, finalisasi gaya logo (Q14), audit RAM, serta verifikasi pembaruan otomatis langsung.
+Fokus pada verifikasi pembaruan otomatis langsung di lapangan dan polesan lanjutan.
 
-- [x] **Finalisasi gaya logo (Q14, D29):** dipilih `assets/logo-3-layers.svg` (Dark Zinc + Violet-Blue) dan diekspor ke `assets/mashell.ico` multi-ukuran (16, 24, 32, 48, 256 px).
-- [ ] **Verifikasi pembaruan di lapangan (D41):** uji alur deteksi, unduh, dan pasang pembaruan otomatis dari instalasi `v0.1.11` saat rilis `v0.1.12` terbit.
-- [ ] **Audit RAM & performa:** ukur ulang dengan `scripts/measure.ps1` pada kondisi rilis harian (bar + launcher + dock + tray + SMTC), catat hasil di `docs/PROGRESS.md`.
+- [~] **Verifikasi pembaruan di lapangan (D41):** uji alur deteksi, unduh, dan pasang pembaruan otomatis dari instalasi `v0.1.11`/`v0.1.12` saat rilis baru terbit.
 
 ---
 
@@ -40,7 +38,7 @@ Syarat masuk: system tray & flyout (`D51`) sudah stabil agar pengguna tidak kehi
 - [x] **Lepas tombol `×` di topbar:** setelah jalur keluar lewat menu profil (D53) & `Ctrl+Alt+Q` (D17) teruji stabil. *(Selesai di `v0.1.11`)*
 - [x] **Logo & ikon aplikasi (D29, Q14):** sematkan `.ico` multi-ukuran (`logo-3-layers.svg`) dan `VersionInfo` lewat `build.rs`.
 - [~] **Verifikasi pembaruan (D41):** cek tiap 1 jam, retry cepat, dan tombol cek manual *(selesai di `v0.1.11`)*; verifikasi pembaruan live menunggu rilis berikutnya.
-- [ ] **Audit RAM akhir:** ukur ulang dengan `scripts/measure.ps1`, bandingkan dengan Seelen UI (753,2 MB), catat di `docs/PROGRESS.md`.
+- [x] **Audit RAM akhir:** diukur pada rilis `v0.1.12` dengan `scripts/measure.ps1`: Private **9,4 MB**, Working Set **29,9 MB** (target < 80 MB, jauh di bawah Seelen UI 753,2 MB).
 
 ---
 
@@ -52,7 +50,7 @@ Syarat masuk: system tray & flyout (`D51`) sudah stabil agar pengguna tidak kehi
 
 ---
 
-## Ringkasan tahap selesai (`v0.1.0` – `v0.1.11`)
+## Ringkasan tahap selesai (`v0.1.0` – `v0.1.12`)
 
 Detail riwayat perubahan tiap versi ada di [`CHANGELOG.md`](../CHANGELOG.md).
 
@@ -66,3 +64,4 @@ Detail riwayat perubahan tiap versi ada di [`CHANGELOG.md`](../CHANGELOG.md).
 | **Tahap 3b–3d** | Minimalkan klik ulang, pisah PWA (`AppUserModelID`), menu klik kanan & `pins.toml` (D45), auto-hide/intellihide & fullscreen (D47), sinyal Wi-Fi, volume dinamis, menu profil (D53), Pengaturan *lazy* (D52) | `0.1.5`–`0.1.9` | Lulus uji hingga `0.1.9` (30 Des 2026). |
 | **Tahap 4 (bagian 1)** | Foto profil asli (D50), pin default & menu klik kanan launcher (D54), flyout topbar (D51), ganti instance otomatis | `0.1.10` | Lulus uji manual & siap merge (31 Des 2026). |
 | **Tahap 3e, 4 lanjutan & 5 (awal)** | Recycle Bin realtime & ketahanan appbar/DPI (D37/D48), widget musik SMTC (D13), tema warna live, Pengaturan lengkap, autostart (D27), taskbar hide/restore (D26), system tray minimal (D51), VersionInfo + `.ico` (D29), perbaikan cek update | `0.1.11` | Lulus uji manual (31 Des 2026); perbaikan lanjutan & Q14 menyusul di `v0.1.12+`. |
+| **Tahap 5 (logo, tray & audit RAM)** | Finalisasi logo `logo-3-layers.svg` (Q14) + ikon jendela/UI, `scripts/buat-ikon.ps1`, perbaikan arah & posisi menu tray, audit RAM | `0.1.12` | Lulus uji 1 Jan 2027 — Release Private **9,4 MB**, Working Set **29,9 MB**, 366 Handles, CPU 0,4s. |
