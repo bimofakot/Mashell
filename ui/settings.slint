@@ -107,6 +107,7 @@ component ModeButton inherits Rectangle {
 
 export component SettingsWindow inherits Window {
     title: "Pengaturan Mashell";
+    icon: @image-url("../assets/mashell-64.png");
     preferred-width: 450px;
     preferred-height: 540px;
     background: Theme.bg;
@@ -138,11 +139,21 @@ export component SettingsWindow inherits Window {
 
         HorizontalLayout {
             alignment: space-between;
-            Text {
-                text: "Pengaturan Mashell";
-                color: Theme.text;
-                font-size: 16px;
-                font-weight: 700;
+            HorizontalLayout {
+                spacing: 8px;
+                Image {
+                    source: @image-url("../assets/mashell-64.png");
+                    width: 22px;
+                    height: 22px;
+                    y: (parent.height - self.height) / 2;
+                }
+                Text {
+                    text: "Pengaturan Mashell";
+                    color: Theme.text;
+                    font-size: 16px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
             }
             Text {
                 text: root.version-text;
